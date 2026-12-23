@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Check } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 
 export interface OpcionContada {
   value: string;
@@ -26,6 +27,7 @@ export function DesglosePregunta({
   opciones: OpcionContada[];
   ancla: DOMRect;
 }) {
+  const { t } = useI18n();
   if (!opciones.length) return null;
 
   const total = opciones.reduce((a, o) => a + o.count, 0) || 1;
@@ -53,8 +55,8 @@ export function DesglosePregunta({
       className="pointer-events-none fixed z-50 rounded-xl border border-neutral-200 bg-white p-3 shadow-xl dark:border-neutral-700 dark:bg-neutral-900"
       style={{ left, top, width: ancho }}
     >
-      <p className="mb-2 line-clamp-2 text-[11px] font-medium uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
-        Qué contestaron
+      <p className="mb-2 line-clamp-2 text-[11px] font-medium uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+        {t("grades.breakdown")}
       </p>
       <p className="mb-2.5 line-clamp-2 text-xs text-neutral-600 dark:text-neutral-300">{titulo}</p>
       <div className="space-y-1.5">
@@ -82,7 +84,7 @@ export function DesglosePregunta({
                   style={{ width: `${pct}%` }}
                 />
               </span>
-              <span className="w-10 shrink-0 text-right text-[11px] tabular-nums text-neutral-400 dark:text-neutral-500">
+              <span className="w-10 shrink-0 text-right text-[11px] tabular-nums text-neutral-500 dark:text-neutral-400">
                 {o.count}
               </span>
             </div>

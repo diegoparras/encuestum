@@ -33,6 +33,8 @@ import {
   type GeneratedQuestion,
   type UsageInfo,
 } from "../surveyApi";
+import { useFormato } from "@/lib/formato";
+import { tinta } from "@/lib/tinta";
 
 interface Props {
   open: boolean;
@@ -67,6 +69,7 @@ export function GenerateDialog({
   onInsert,
   onUsage,
 }: Props) {
+  const { numero } = useFormato();
   const { t } = useI18n();
   const [topic, setTopic] = useState("");
   const [count, setCount] = useState(5);
@@ -204,7 +207,7 @@ export function GenerateDialog({
       >
         <div className="flex items-center justify-between border-b border-neutral-100 px-5 py-4 dark:border-neutral-800">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5" style={{ color: accent }} />
+            <Sparkles className="h-5 w-5" style={tinta(accent)} />
             <h2 className="text-sm font-semibold dark:text-neutral-100">
               {items ? t("builder.gen.review.title") : t("builder.gen.title")}
             </h2>
@@ -212,7 +215,7 @@ export function GenerateDialog({
           <button
             onClick={onClose}
             aria-label={t("builder.gen.cancel")}
-            className="text-neutral-400 hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-300"
+            className="text-neutral-500 hover:text-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-300"
           >
             <X className="h-5 w-5" />
           </button>
@@ -330,7 +333,7 @@ export function GenerateDialog({
                 className={inputCls}
               />
               <div className="mt-1.5 flex items-center gap-2">
-                <Globe className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
+                <Globe className="h-3.5 w-3.5 shrink-0 text-neutral-500 dark:text-neutral-400" />
                 <input
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
@@ -350,7 +353,7 @@ export function GenerateDialog({
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400">
                   {source && (
                     <span className="inline-flex max-w-full items-center gap-1.5 rounded-md bg-neutral-100 px-2 py-1 dark:bg-neutral-800">
-                      <FileText className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
+                      <FileText className="h-3.5 w-3.5 shrink-0 text-neutral-500 dark:text-neutral-400" />
                       <span className="truncate">{source}</span>
                       <button
                         type="button"
@@ -358,17 +361,17 @@ export function GenerateDialog({
                           setSource(null);
                           setContext("");
                         }}
-                        className="shrink-0 text-neutral-400 hover:text-neutral-700"
+                        className="shrink-0 text-neutral-500 dark:text-neutral-400 hover:text-neutral-700"
                         aria-label={t("builder.gen.removeFile")}
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
                     </span>
                   )}
-                  <span>{t("builder.gen.materialChars", { n: context.trim().length.toLocaleString() })}</span>
+                  <span>{t("builder.gen.materialChars", { n: numero(context.trim().length) })}</span>
                 </div>
               )}
-              <p className="mt-1 text-[11px] text-neutral-400 dark:text-neutral-500">{t("builder.gen.materialHint")}</p>
+              <p className="mt-1 text-[11px] text-neutral-500 dark:text-neutral-400">{t("builder.gen.materialHint")}</p>
             </div>
 
             {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
@@ -449,7 +452,7 @@ function Chips({
                   ? "border-transparent text-white"
                   : "border-neutral-200 text-neutral-600 dark:border-neutral-700 dark:text-neutral-300"
               }`}
-              style={active ? { backgroundColor: accent } : undefined}
+              style={active ? { backgroundColor: accent, color: readableForeground(accent) } : undefined}
             >
               {o.label}
             </button>
@@ -499,12 +502,12 @@ function ReviewCard({
               {t(`builder.gen.type.${q.type}`)}
             </span>
             {q.bloom && (
-              <span className="rounded-full px-2 py-0.5" style={{ backgroundColor: `${accent}1a`, color: accent }}>
+              <span className="rounded-full px-2 py-0.5" style={{ backgroundColor: `${accent}1a`, ...tinta(accent) }}>
                 Bloom: {t(`builder.gen.bloom.${q.bloom}`)}
               </span>
             )}
             {q.objective && (
-              <span className="truncate rounded-full bg-neutral-100 px-2 py-0.5 text-neutral-500 dark:bg-neutral-800" title={q.objective}>
+              <span className="truncate rounded-full bg-neutral-100 px-2 py-0.5 text-neutral-600 dark:text-neutral-400 dark:bg-neutral-800" title={q.objective}>
                 {q.objective}
               </span>
             )}
@@ -534,18 +537,18 @@ function ReviewCard({
                 >
                   {correctas.has(i) ? "✓ " : "· "}
                   {c}
-                  {porQue.get(c) && <span className="ml-1 text-[11px] font-normal text-neutral-400">— {porQue.get(c)}</span>}
+                  {porQue.get(c) && <span className="ml-1 text-[11px] font-normal text-neutral-600 dark:text-neutral-400">— {porQue.get(c)}</span>}
                 </li>
               ))}
             </ul>
           )}
           {q.type === "text" && !!q.acceptableAnswers?.length && (
-            <p className="mt-2 text-xs text-neutral-500">
+            <p className="mt-2 text-xs text-neutral-600 dark:text-neutral-400">
               {t("builder.gen.review.accepts", { list: q.acceptableAnswers.join(" · ") })}
             </p>
           )}
           {(q.type === "comment" || q.type === "boolean") && q.modelAnswer && (
-            <p className="mt-2 text-xs text-neutral-500">
+            <p className="mt-2 text-xs text-neutral-600 dark:text-neutral-400">
               <span className="font-medium">{t("builder.gen.review.modelAnswer")}:</span> {q.modelAnswer}
             </p>
           )}
@@ -554,7 +557,7 @@ function ReviewCard({
               className={`mt-2 flex items-start gap-1 rounded-md px-2 py-1 text-xs ${
                 q.sourceVerified === false
                   ? "bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
-                  : "bg-neutral-50 text-neutral-500 dark:bg-neutral-950"
+                  : "bg-neutral-50 text-neutral-500 dark:text-neutral-400 dark:bg-neutral-950"
               }`}
               title={
                 q.sourceVerified === false ? t("builder.gen.review.quoteMissing") : t("builder.gen.review.quoteOk")

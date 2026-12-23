@@ -21,18 +21,7 @@ import { LoadError, LoadSpinner } from "@/components/LoadError";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
-
-function formatDate(iso: string): string {
-  try {
-    return new Date(iso).toLocaleDateString("es", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
-  } catch {
-    return iso;
-  }
-}
+import { useFormato } from "@/lib/formato";
 
 function MetricCard({
   icon: Icon,
@@ -43,15 +32,16 @@ function MetricCard({
   label: string;
   value: number;
 }) {
+  const { numero } = useFormato();
   return (
     <Card>
       <CardContent className="flex items-center gap-3 py-5">
-        <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400">
+        <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400">
           <Icon className="h-5 w-5" />
         </span>
         <div>
           <div className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100">
-            {value.toLocaleString("es")}
+            {numero(value)}
           </div>
           <div className="text-xs text-neutral-500 dark:text-neutral-400">{label}</div>
         </div>
@@ -61,6 +51,7 @@ function MetricCard({
 }
 
 export default function AdminPage() {
+  const { fecha, numero } = useFormato();
   const { t } = useI18n();
   const [me, setMe] = useState<Me | null>(null);
   const [data, setData] = useState<AdminOverview | null>(null);
@@ -118,7 +109,7 @@ export default function AdminPage() {
         <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
           <ShieldAlert className="h-8 w-8 text-neutral-300 dark:text-neutral-600" />
           <p className="text-sm font-medium text-neutral-700 dark:text-neutral-300">{t("admin.forbidden.title")}</p>
-          <p className="max-w-sm text-sm text-neutral-400 dark:text-neutral-500">
+          <p className="max-w-sm text-sm text-neutral-500 dark:text-neutral-400">
             {t("admin.forbidden.body")}
           </p>
         </CardContent>
@@ -163,7 +154,7 @@ export default function AdminPage() {
 
       <Card>
         <CardHeader className="flex flex-row items-center gap-2">
-          <Building2 className="h-5 w-5 text-neutral-400 dark:text-neutral-500" />
+          <Building2 className="h-5 w-5 text-neutral-500 dark:text-neutral-400" />
           <CardTitle>{t("admin.orgs.title")}</CardTitle>
         </CardHeader>
         <CardContent>
@@ -171,7 +162,7 @@ export default function AdminPage() {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-sm">
                 <thead>
-                  <tr className="border-b border-neutral-200 text-left text-xs uppercase tracking-wide text-neutral-400 dark:border-neutral-800 dark:text-neutral-500">
+                  <tr className="border-b border-neutral-200 text-left text-xs uppercase tracking-wide text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
                     <th className="pb-2 font-medium">{t("admin.orgs.colName")}</th>
                     <th className="pb-2 font-medium">{t("admin.orgs.colSurveys")}</th>
                     <th className="pb-2 font-medium">{t("admin.orgs.colResponses")}</th>
@@ -184,19 +175,19 @@ export default function AdminPage() {
                     <tr key={org.id}>
                       <td className="py-3 pr-4">
                         <div className="font-medium text-neutral-900 dark:text-neutral-100">{org.name}</div>
-                        <div className="text-xs text-neutral-400 dark:text-neutral-500">{org.slug}</div>
+                        <div className="text-xs text-neutral-500 dark:text-neutral-400">{org.slug}</div>
                       </td>
                       <td className="py-3 pr-4 text-neutral-700 dark:text-neutral-300">
-                        {org.surveys.toLocaleString("es")}
+                        {numero(org.surveys)}
                       </td>
                       <td className="py-3 pr-4 text-neutral-700 dark:text-neutral-300">
-                        {org.responses.toLocaleString("es")}
+                        {numero(org.responses)}
                       </td>
                       <td className="py-3 pr-4 text-neutral-700 dark:text-neutral-300">
-                        {org.members.toLocaleString("es")}
+                        {numero(org.members)}
                       </td>
                       <td className="py-3 text-neutral-500 dark:text-neutral-400">
-                        {formatDate(org.created_at)}
+                        {fecha(org.created_at)}
                       </td>
                     </tr>
                   ))}
@@ -204,7 +195,7 @@ export default function AdminPage() {
               </table>
             </div>
           ) : (
-            <p className="py-6 text-center text-sm text-neutral-400 dark:text-neutral-500">
+            <p className="py-6 text-center text-sm text-neutral-500 dark:text-neutral-400">
               {t("admin.orgs.empty")}
             </p>
           )}

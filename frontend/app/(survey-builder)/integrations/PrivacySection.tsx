@@ -70,7 +70,7 @@ export default function PrivacySection() {
   return (
     <Card>
       <CardHeader className="flex flex-row items-center gap-2">
-        <ShieldCheck className="h-5 w-5 text-neutral-400 dark:text-neutral-500" />
+        <ShieldCheck className="h-5 w-5 text-neutral-500 dark:text-neutral-400" />
         <CardTitle>{t("integrations.privacy.title")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -99,12 +99,12 @@ export default function PrivacySection() {
               </Select>
             )}
           </div>
-          <p className="mt-1.5 text-xs text-neutral-400 dark:text-neutral-500">{t("integrations.privacy.retentionHint")}</p>
+          <p className="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400">{t("integrations.privacy.retentionHint")}</p>
         </div>
 
         <div className="border-t border-neutral-100 pt-5 dark:border-neutral-800">
           <Label htmlFor="personEmail">{t("integrations.privacy.person")}</Label>
-          <p className="mb-2 text-xs text-neutral-400 dark:text-neutral-500">{t("integrations.privacy.personHint")}</p>
+          <p className="mb-2 text-xs text-neutral-500 dark:text-neutral-400">{t("integrations.privacy.personHint")}</p>
           <form onSubmit={buscar} className="flex gap-2">
             <Input
               id="personEmail"

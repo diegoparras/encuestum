@@ -4,6 +4,8 @@ import React, { useEffect, useState } from "react";
 import { Sparkles, Loader2, Quote, RefreshCw, MessageSquareText } from "lucide-react";
 import { surveyApi, Insights, InsightTheme } from "./surveyApi";
 import { derivePalette } from "./builder/model";
+import { useI18n } from "@/lib/i18n";
+import { plural, useFormato } from "@/lib/formato";
 
 interface Props {
   surveyId: string;
@@ -11,13 +13,15 @@ interface Props {
 }
 
 const SENTIMENT: Record<string, { label: string; bg: string; fg: string }> = {
-  positive: { label: "Positivo", bg: "#dcfce7", fg: "#15803d" },
-  negative: { label: "Negativo", bg: "#fee2e2", fg: "#b91c1c" },
-  neutral: { label: "Neutral", bg: "#f1f5f9", fg: "#475569" },
-  mixed: { label: "Mixto", bg: "#fef3c7", fg: "#b45309" },
+  positive: { label: "ins.positive", bg: "#dcfce7", fg: "#15803d" },
+  negative: { label: "ins.negative", bg: "#fee2e2", fg: "#b91c1c" },
+  neutral: { label: "ins.neutral", bg: "#f1f5f9", fg: "#475569" },
+  mixed: { label: "ins.mixed", bg: "#fef3c7", fg: "#b45309" },
 };
 
 export function InsightsPanel({ surveyId, accent }: Props) {
+  const { t } = useI18n();
+  const { fechaHora } = useFormato();
   const pal = derivePalette(accent);
   const [insights, setInsights] = useState<Insights | null>(null);
   const [loading, setLoading] = useState(true);
@@ -30,7 +34,7 @@ export function InsightsPanel({ surveyId, accent }: Props) {
         setInsights(await surveyApi.getInsights(surveyId));
       } catch (e: any) {
         // Sin análisis todavía llega vacío, no como error: esto es una falla.
-        setError(e?.message || "No se pudieron cargar los insights.");
+        setError(e?.message || t("ins.err.load"));
       } finally {
         setLoading(false);
       }
@@ -45,8 +49,8 @@ export function InsightsPanel({ surveyId, accent }: Props) {
     } catch (e: any) {
       setError(
         e?.message?.includes("open-text")
-          ? "Esta encuesta no tiene preguntas de texto abierto para resumir."
-          : e?.message || "No se pudieron generar los insights."
+          ? t("ins.err.noText")
+          : e?.message || t("ins.err.gen")
       );
     } finally {
       setGenerating(false);
@@ -66,9 +70,9 @@ export function InsightsPanel({ surveyId, accent }: Props) {
             <Sparkles className="w-4 h-4" />
           </span>
           <div>
-            <h3 className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">Insights de IA</h3>
-            <p className="text-[11px] text-neutral-400 dark:text-neutral-500">
-              Temas de las respuestas abiertas, citando texto real.
+            <h3 className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">{t("ins.title")}</h3>
+            <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
+              {t("ins.sub")}
             </p>
           </div>
         </div>
@@ -85,7 +89,7 @@ export function InsightsPanel({ surveyId, accent }: Props) {
           ) : (
             <Sparkles className="w-4 h-4" />
           )}
-          {has ? "Regenerar" : "Generar insights"}
+          {has ? t("ins.regen") : t("ins.gen")}
         </button>
       </div>
 
@@ -96,8 +100,8 @@ export function InsightsPanel({ surveyId, accent }: Props) {
       )}
 
       {loading ? (
-        <div className="flex items-center gap-2 text-neutral-400 text-sm dark:text-neutral-500">
-          <Loader2 className="w-4 h-4 animate-spin" /> Cargando…
+        <div className="flex items-center gap-2 text-neutral-500 text-sm dark:text-neutral-400">
+          <Loader2 className="w-4 h-4 animate-spin" /> {t("common.loading")}
         </div>
       ) : !has && !error ? (
         <div
@@ -106,24 +110,23 @@ export function InsightsPanel({ surveyId, accent }: Props) {
         >
           <MessageSquareText className="w-7 h-7 mx-auto mb-2" style={{ color: pal.accent }} />
           <p className="text-sm text-neutral-500 dark:text-neutral-400">
-            Generá un resumen inteligente de las respuestas abiertas.
+            {t("ins.empty")}
           </p>
-          <p className="text-xs text-neutral-400 mt-1 dark:text-neutral-500">
-            Cada tema cita frases textuales — sin inventar.
+          <p className="text-xs text-neutral-500 mt-1 dark:text-neutral-400">
+            {t("ins.emptySub")}
           </p>
         </div>
       ) : (
         has && (
           <div className="space-y-5">
             {insights!.generated_at && (
-              <p className="text-[11px] text-neutral-400 dark:text-neutral-500">
-                Generado el {new Date(insights!.generated_at).toLocaleString()}
+              <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                {t("ins.when", { d: fechaHora(insights!.generated_at) })}
                 {insights!.response_count != null &&
                   insights!.current_count != null &&
                   insights!.current_count > insights!.response_count && (
-                    <span className="ml-1 font-medium text-amber-600 dark:text-amber-400">
-                      · llegaron {insights!.current_count - insights!.response_count} respuestas
-                      nuevas después: regeneralo para incluirlas
+                    <span className="ml-1 font-medium text-amber-700 dark:text-amber-400">
+                      · {plural(t, "ins.stale", insights!.current_count - insights!.response_count)}
                     </span>
                   )}
               </p>
@@ -149,6 +152,7 @@ function QuestionCard({
   summary: { overall: string; themes: InsightTheme[]; key_takeaways: string[] };
   pal: ReturnType<typeof derivePalette>;
 }) {
+  const { t } = useI18n();
   return (
     <div
       className="rounded-2xl border bg-white overflow-hidden dark:bg-neutral-900"
@@ -159,37 +163,37 @@ function QuestionCard({
           <h4 className="text-sm font-semibold" style={{ color: pal.strong }}>
             {title}
           </h4>
-          <span className="text-[11px] font-medium text-neutral-500 shrink-0">
-            {n} respuestas
+          <span className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400 shrink-0">
+            {plural(t, "common.responses", n)}
           </span>
         </div>
-        <p className="mt-2 text-sm text-neutral-600 leading-relaxed">{summary.overall}</p>
+        <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">{summary.overall}</p>
       </div>
 
       <div className="p-5 space-y-4">
-        {summary.themes.map((t, i) => {
-          const s = SENTIMENT[t.sentiment] || SENTIMENT.neutral;
+        {summary.themes.map((tema, i) => {
+          const s = SENTIMENT[tema.sentiment] || SENTIMENT.neutral;
           return (
             <div key={i}>
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">{t.label}</span>
+                <span className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">{tema.label}</span>
                 <span
                   className="rounded-full px-2 py-0.5 text-[10px] font-semibold"
                   style={{ backgroundColor: s.bg, color: s.fg }}
                 >
-                  {s.label}
+                  {t(s.label)}
                 </span>
                 <span
                   className="rounded-full px-2 py-0.5 text-[10px] font-semibold"
                   style={{ backgroundColor: pal.light, color: pal.strong }}
                 >
-                  {t.count}
+                  {tema.count}
                 </span>
               </div>
-              <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-300">{t.summary}</p>
-              {t.evidence?.length > 0 && (
+              <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-300">{tema.summary}</p>
+              {tema.evidence?.length > 0 && (
                 <div className="mt-2 space-y-1.5">
-                  {t.evidence.map((e, j) => (
+                  {tema.evidence.map((e, j) => (
                     <div
                       key={j}
                       className="flex gap-2 text-xs text-neutral-500 pl-3 border-l-2 dark:text-neutral-400"
@@ -207,8 +211,8 @@ function QuestionCard({
 
         {summary.key_takeaways?.length > 0 && (
           <div className="pt-3 border-t" style={{ borderColor: pal.soft }}>
-            <div className="text-[11px] font-semibold uppercase tracking-wide text-neutral-400 mb-2 dark:text-neutral-500">
-              Para llevar
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-neutral-500 mb-2 dark:text-neutral-400">
+              {t("ins.takeaways")}
             </div>
             <ul className="space-y-1">
               {summary.key_takeaways.map((k, i) => (

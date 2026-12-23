@@ -8,6 +8,8 @@ import { resolveAssetUrl } from "./design";
 import { useI18n } from "@/lib/i18n";
 import { toast } from "sonner";
 import { surveyApi } from "../surveyApi";
+import { tinta } from "@/lib/tinta";
+import { readableForeground } from "./model";
 
 interface Props {
   question: BuilderQuestion;
@@ -31,7 +33,7 @@ export function GradingSection({ question: q, accent, onChange, surveyId }: Prop
       style={{ borderColor: `${accent}44`, backgroundColor: `${accent}0a` }}
     >
       <div className="flex items-center justify-between">
-        <div className="text-xs font-semibold" style={{ color: accent }}>
+        <div className="text-xs font-semibold" style={tinta(accent)}>
           {t("builder.grade.title")}
         </div>
         <Switch
@@ -291,7 +293,7 @@ function ExplanationsBlock({
         type="button"
         onClick={() => setAbierto((v) => !v)}
         className="mb-2 flex w-full items-center gap-1 text-xs font-semibold"
-        style={{ color: accent }}
+        style={tinta(accent)}
       >
         {abierto ? "▾" : "▸"} {t("builder.grade.whyWrong")}
       </button>
@@ -301,7 +303,7 @@ function ExplanationsBlock({
           <label className="mb-3 flex items-start justify-between gap-3">
             <span className="text-xs text-neutral-600 dark:text-neutral-300">
               {t("builder.grade.revealCorrect")}
-              <span className="mt-0.5 block text-[11px] text-neutral-400">
+              <span className="mt-0.5 block text-[11px] text-neutral-500 dark:text-neutral-400">
                 {t("builder.grade.revealCorrectHint")}
               </span>
             </span>
@@ -327,7 +329,7 @@ function ExplanationsBlock({
           {incorrectas.length > 0 && (
             <div className="space-y-2">
               <div className="flex items-start justify-between gap-2">
-                <p className="text-[11px] text-neutral-400">
+                <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
                   {t("builder.grade.perOptionHint")}
                 </p>
                 {surveyId && (
@@ -353,7 +355,7 @@ function ExplanationsBlock({
                       }
                     }}
                     className="shrink-0 rounded-md border px-2 py-1 text-[11px] font-medium disabled:opacity-60"
-                    style={{ borderColor: accent, color: accent }}
+                    style={{ borderColor: accent, ...tinta(accent) }}
                   >
                     {redactando ? t("builder.grade.explaining") : t("builder.grade.explainWithAi")}
                   </button>
@@ -476,7 +478,7 @@ function choiceKey(c: Choice, i: number): string {
 function ImageChoiceThumb({ choice }: { choice: Choice }) {
   if (!choice.imageUrl)
     return (
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded bg-neutral-100 dark:bg-neutral-800 text-[10px] text-neutral-400 dark:text-neutral-500">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded bg-neutral-100 dark:bg-neutral-800 text-[10px] text-neutral-600 dark:text-neutral-400">
         —
       </span>
     );
@@ -592,7 +594,7 @@ function GraderTab({
       className={`flex-1 rounded-md px-2 py-1 font-medium transition-colors ${
         active ? "bg-white dark:bg-neutral-900 shadow-sm" : "text-neutral-500 dark:text-neutral-400"
       }`}
-      style={active ? { color: accent } : undefined}
+      style={active ? tinta(accent) : undefined}
     >
       {children}
     </button>
@@ -617,7 +619,7 @@ function PillButton({
       className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${
         active ? "text-white border-transparent" : "border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-300"
       }`}
-      style={active ? { backgroundColor: accent } : undefined}
+      style={active ? { backgroundColor: accent, color: readableForeground(accent) } : undefined}
     >
       {children}
     </button>
@@ -634,7 +636,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 function Hint({ children }: { children: React.ReactNode }) {
-  return <p className="text-xs text-neutral-400 dark:text-neutral-500">{children}</p>;
+  return <p className="text-xs text-neutral-500 dark:text-neutral-400">{children}</p>;
 }
 
 function ToggleRow({
@@ -736,10 +738,10 @@ function RankingCorrect({
       <ol className="space-y-1">
         {order.map((c, i) => (
           <li key={c} className="flex items-center gap-2 rounded-md border border-neutral-200 px-2 py-1 text-sm dark:border-neutral-700">
-            <span className="w-4 text-xs tabular-nums text-neutral-400">{i + 1}</span>
+            <span className="w-4 text-xs tabular-nums text-neutral-500 dark:text-neutral-400">{i + 1}</span>
             <span className="flex-1">{c}</span>
-            <button type="button" aria-label={t("builder.grade.moveUp")} disabled={i === 0} onClick={() => mover(i, -1)} className="px-1 text-neutral-400 hover:text-neutral-800 disabled:opacity-30">↑</button>
-            <button type="button" aria-label={t("builder.grade.moveDown")} disabled={i === order.length - 1} onClick={() => mover(i, 1)} className="px-1 text-neutral-400 hover:text-neutral-800 disabled:opacity-30">↓</button>
+            <button type="button" aria-label={t("builder.grade.moveUp")} disabled={i === 0} onClick={() => mover(i, -1)} className="px-1 text-neutral-500 dark:text-neutral-400 hover:text-neutral-800 disabled:opacity-30">↑</button>
+            <button type="button" aria-label={t("builder.grade.moveDown")} disabled={i === order.length - 1} onClick={() => mover(i, 1)} className="px-1 text-neutral-500 dark:text-neutral-400 hover:text-neutral-800 disabled:opacity-30">↓</button>
           </li>
         ))}
       </ol>

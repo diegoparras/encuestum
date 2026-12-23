@@ -120,7 +120,7 @@ function AcceptInviteView() {
             <p className="mt-6 text-center text-sm text-neutral-500 dark:text-neutral-400">
               <Link
                 href="/surveys"
-                className="font-medium text-primary hover:underline"
+                className="font-medium text-[#5d7109] dark:text-primary hover:underline"
               >
                 {t("auth.goToPanel")}
               </Link>

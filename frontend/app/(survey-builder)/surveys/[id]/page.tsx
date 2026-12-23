@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -40,6 +40,8 @@ import { useMe } from "../../MeContext";
 import { readableForeground, themeToAccent } from "../../builder/model";
 
 type Tab = "gradebook" | "grading" | "responses" | "summary" | "report";
+const TABS_ENCUESTA: Tab[] = ["summary", "responses", "report"];
+const TABS_EXAMEN: Tab[] = ["gradebook", "grading", ...TABS_ENCUESTA];
 
 export default function SurveyDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -62,7 +64,6 @@ export default function SurveyDetailPage() {
   const [busy, setBusy] = useState(false);
   const [shareOpen, setShareOpen] = useState<false | "nueva" | "link">(false);
   const [exporting, setExporting] = useState<"csv" | "xlsx" | null>(null);
-  const [elegida, setElegida] = useState<Tab | null>(null);
 
   // Lista completa de respuestas: carga perezosa. `null` = todavía no pedida.
   const [responses, setResponses] = useState<ResponseItem[] | null>(null);
@@ -90,7 +91,11 @@ export default function SurveyDetailPage() {
   }, [id, t]);
 
   const esExamen = !!survey?.evaluation?.enabled;
-  const tab: Tab = elegida ?? (esExamen ? "gradebook" : "summary");
+  // La pestaña vive en la dirección: recargar o compartir el link abre la misma.
+  const pedida = useSearchParams().get("tab") as Tab | null;
+  const permitidas = esExamen ? TABS_EXAMEN : TABS_ENCUESTA;
+  const tab: Tab = pedida && permitidas.includes(pedida) ? pedida : permitidas[0];
+  const setTab = (x: Tab) => window.history.replaceState(null, "", `?tab=${x}`);
 
   useEffect(() => {
     if (survey && tab === "responses" && responses === null && !responsesError) loadResponses();
@@ -368,11 +373,11 @@ export default function SurveyDetailPage() {
               key={key}
               role="tab"
               aria-selected={tab === key}
-              onClick={() => setElegida(key)}
+              onClick={() => setTab(key)}
               className={`shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
                 tab === key
                   ? "bg-white text-neutral-900 shadow-sm dark:bg-neutral-800 dark:text-neutral-100"
-                  : "text-neutral-500 hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-200"
+                  : "text-neutral-600 hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-200"
               }`}
             >
               {label}

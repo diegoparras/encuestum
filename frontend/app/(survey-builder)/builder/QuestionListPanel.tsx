@@ -135,7 +135,7 @@ export function QuestionListPanel({
           type="button"
           onClick={togglePalette}
           aria-expanded={!paletteClosed}
-          className="flex w-full items-center gap-1.5 mb-2 text-[11px] font-semibold uppercase tracking-wide text-neutral-400 dark:text-neutral-500 hover:text-neutral-600 dark:hover:text-neutral-300"
+          className="flex w-full items-center gap-1.5 mb-2 text-[11px] font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300"
         >
           {paletteClosed ? (
             <ChevronRight className="h-3.5 w-3.5" />
@@ -144,7 +144,7 @@ export function QuestionListPanel({
           )}
           {t("builder.list.addQuestion")}
           {paletteClosed && (
-            <span className="ml-auto font-normal normal-case tracking-normal text-neutral-400">
+            <span className="ml-auto font-normal normal-case tracking-normal text-neutral-500 dark:text-neutral-400">
               {QUESTION_TYPES.length}
             </span>
           )}
@@ -153,7 +153,7 @@ export function QuestionListPanel({
         {!paletteClosed && (
           <>
             <div className="relative mb-2">
-              <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-400" />
+              <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-500 dark:text-neutral-400" />
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
@@ -166,14 +166,14 @@ export function QuestionListPanel({
                   type="button"
                   onClick={() => setQ("")}
                   aria-label={t("builder.list.clearSearch")}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 text-neutral-500 dark:text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
               )}
             </div>
             {tipos.length === 0 && (
-              <p className="py-3 text-center text-xs text-neutral-400">
+              <p className="py-3 text-center text-xs text-neutral-500 dark:text-neutral-400">
                 {t("builder.list.noTypeMatch")}
               </p>
             )}
@@ -201,7 +201,7 @@ export function QuestionListPanel({
 
       {/* Question list */}
       <div className="flex-1 overflow-y-auto px-4 py-3">
-        <div className="text-[11px] font-semibold uppercase tracking-wide text-neutral-400 dark:text-neutral-500 mb-2">
+        <div className="text-[11px] font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400 mb-2">
           {t("builder.list.questions", { n: questions.length })}
         </div>
 
@@ -209,7 +209,7 @@ export function QuestionListPanel({
           <button
             type="button"
             onClick={() => onAdd("text")}
-            className="w-full rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700 py-10 text-center text-sm text-neutral-400 dark:text-neutral-500 hover:text-neutral-600 dark:hover:text-neutral-400 hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors"
+            className="w-full rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700 py-10 text-center text-sm text-neutral-500 dark:text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-400 hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors"
           >
             <Plus className="w-5 h-5 mx-auto mb-1" />
             {t("builder.list.addFirst")}

@@ -14,6 +14,8 @@ import { surveyApi, type TranslationCoverage, type UsageInfo } from "../surveyAp
 import { LoadErrorInline } from "@/components/LoadError";
 import { useDialogA11y } from "@/lib/useDialogA11y";
 import { useI18n } from "@/lib/i18n";
+import { tinta } from "@/lib/tinta";
+import { readableForeground } from "./model";
 
 const IDIOMAS = ["es", "en", "pt", "fr", "it", "de", "zh", "ja", "ca", "gl", "eu", "nl", "pl", "ru", "ar", "ko"];
 
@@ -119,9 +121,9 @@ export function LanguagesDialog({
       <div ref={panelRef} className="flex max-h-[86vh] w-full max-w-2xl flex-col rounded-2xl bg-white shadow-2xl dark:bg-neutral-900">
         <div className="flex items-center justify-between border-b border-neutral-100 px-5 py-4 dark:border-neutral-800">
           <h2 className="flex items-center gap-2 text-sm font-semibold dark:text-neutral-100">
-            <Languages className="h-5 w-5" style={{ color: accent }} /> {t("builder.lang.title")}
+            <Languages className="h-5 w-5" style={tinta(accent)} /> {t("builder.lang.title")}
           </h2>
-          <button onClick={onClose} aria-label={t("builder.inv.close")} className="text-neutral-400 hover:text-neutral-700">
+          <button onClick={onClose} aria-label={t("builder.inv.close")} className="text-neutral-500 dark:text-neutral-400 hover:text-neutral-700">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -134,7 +136,7 @@ export function LanguagesDialog({
           {falla ? (
             <LoadErrorInline message={falla} onRetry={cargar} />
           ) : cobertura === null ? (
-            <Loader2 className="h-5 w-5 animate-spin text-neutral-400" />
+            <Loader2 className="h-5 w-5 animate-spin text-neutral-500 dark:text-neutral-400" />
           ) : revisando ? (
             <div>
               <div className="mb-2 flex items-center justify-between">
@@ -149,7 +151,7 @@ export function LanguagesDialog({
                     onClick={guardarRevision}
                     disabled={!Object.keys(cambios).length}
                     className="rounded-md px-3 py-1 text-xs font-medium text-white disabled:opacity-50"
-                    style={{ backgroundColor: accent }}
+                    style={{ backgroundColor: accent, color: readableForeground(accent) }}
                   >
                     {t("builder.lang.saveReview")}
                   </button>
@@ -177,7 +179,7 @@ export function LanguagesDialog({
                   {cobertura.map((c) => (
                     <li key={c.language} className="flex flex-wrap items-center gap-2 px-3 py-2">
                       <span className="font-medium text-neutral-800 dark:text-neutral-200">{nombreIdioma(c.language, ui)}</span>
-                      <span className={`text-xs ${c.missing ? "text-amber-600" : "text-emerald-600"}`}>
+                      <span className={`text-xs ${c.missing ? "text-amber-700 dark:text-amber-400" : "text-emerald-700 dark:text-emerald-400"}`}>
                         {c.missing
                           ? t("builder.lang.missing", { n: c.missing, total: c.total })
                           : t("builder.lang.complete")}
@@ -199,7 +201,7 @@ export function LanguagesDialog({
                           onClick={() => quitar(c.language)}
                           aria-label={t("builder.lang.remove")}
                           title={t("builder.lang.remove")}
-                          className="text-neutral-400 hover:text-red-600"
+                          className="text-neutral-500 dark:text-neutral-400 hover:text-red-600"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -232,12 +234,12 @@ export function LanguagesDialog({
                   onClick={() => traducir(elegidos)}
                   disabled={trabajando || !elegidos.length}
                   className="mt-3 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
-                  style={{ backgroundColor: accent }}
+                  style={{ backgroundColor: accent, color: readableForeground(accent) }}
                 >
                   {trabajando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Languages className="h-4 w-4" />}
                   {t("builder.lang.translate", { n: elegidos.length })}
                 </button>
-                <p className="mt-2 text-[11px] text-neutral-400">{t("builder.lang.hint")}</p>
+                <p className="mt-2 text-[11px] text-neutral-500 dark:text-neutral-400">{t("builder.lang.hint")}</p>
               </div>
             </>
           )}

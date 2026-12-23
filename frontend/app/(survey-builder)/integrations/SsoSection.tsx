@@ -71,7 +71,7 @@ export default function SsoSection() {
   return (
     <Card>
       <CardHeader className="flex flex-row items-center gap-2">
-        <Fingerprint className="h-5 w-5 text-neutral-400 dark:text-neutral-500" />
+        <Fingerprint className="h-5 w-5 text-neutral-500 dark:text-neutral-400" />
         <CardTitle>{t("integrations.sso.title")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -84,7 +84,7 @@ export default function SsoSection() {
               type="button"
               aria-label={t("surveys.copy")}
               onClick={() => navigator.clipboard?.writeText(data.redirect_uri).then(() => toast.success(t("surveys.copied")))}
-              className="text-neutral-400 hover:text-neutral-800"
+              className="text-neutral-500 dark:text-neutral-400 hover:text-neutral-800"
             >
               <Copy className="h-4 w-4" />
             </button>
@@ -163,7 +163,7 @@ export default function SsoSection() {
             )}
           </div>
         ))}
-        <p className="text-xs text-neutral-400 dark:text-neutral-500">{t("integrations.sso.hint")}</p>
+        <p className="text-xs text-neutral-500 dark:text-neutral-400">{t("integrations.sso.hint")}</p>
       </CardContent>
     </Card>
   );

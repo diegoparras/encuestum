@@ -15,6 +15,8 @@ import { surveyApi, type ExecutiveReport } from "./surveyApi";
 import { useAsyncData } from "@/lib/useAsyncData";
 import { LoadError, LoadSpinner } from "@/components/LoadError";
 import { useI18n } from "@/lib/i18n";
+import { tinta } from "@/lib/tinta";
+import { readableForeground } from "./builder/model";
 
 /**
  * Informe ejecutivo por IA. Los números los calcula el servidor; la IA solo
@@ -72,21 +74,21 @@ export function ReportPanel({
       <div className="rounded-xl border border-dashed border-neutral-300 py-14 text-center dark:border-neutral-700">
         <div
           className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-full"
-          style={{ backgroundColor: `${accent}1a`, color: accent }}
+          style={{ backgroundColor: `${accent}1a`, ...tinta(accent) }}
         >
           <Sparkles className="h-6 w-6" />
         </div>
         <p className="text-sm font-medium text-neutral-700 dark:text-neutral-200">
           {t("report.emptyTitle")}
         </p>
-        <p className="mx-auto mt-1 max-w-sm text-sm text-neutral-400 dark:text-neutral-500">
+        <p className="mx-auto mt-1 max-w-sm text-sm text-neutral-500 dark:text-neutral-400">
           {t("report.emptyBody")}
         </p>
         <button
           onClick={generate}
           disabled={generating}
           className="mt-5 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
-          style={{ backgroundColor: accent }}
+          style={{ backgroundColor: accent, color: readableForeground(accent) }}
         >
           {generating ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -125,7 +127,7 @@ export function ReportPanel({
         <button
           onClick={printPdf}
           className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-white"
-          style={{ backgroundColor: accent }}
+          style={{ backgroundColor: accent, color: readableForeground(accent) }}
         >
           <Printer className="h-4 w-4" /> {t("results.downloadPdf")}
         </button>
@@ -136,7 +138,7 @@ export function ReportPanel({
         <header className="mb-6 border-b border-neutral-100 pb-5 dark:border-neutral-800">
           <p
             className="mb-2 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide"
-            style={{ color: accent }}
+            style={tinta(accent)}
           >
             <FileText className="h-3.5 w-3.5" /> {t("report.badge")}
           </p>
@@ -146,7 +148,7 @@ export function ReportPanel({
           <p className="mt-2 text-sm text-neutral-500 dark:text-neutral-400">
             {report.headline}
           </p>
-          <p className="mt-3 text-xs text-neutral-400 dark:text-neutral-500">
+          <p className="mt-3 text-xs text-neutral-500 dark:text-neutral-400">
             {t("report.meta", { n: report.response_count })}
             {generatedAt ? ` · ${generatedAt}` : ""}
           </p>
@@ -216,7 +218,7 @@ export function ReportPanel({
           </section>
         )}
 
-        <footer className="mt-8 hidden border-t border-neutral-200 pt-4 text-xs text-neutral-400 print:block">
+        <footer className="mt-8 hidden border-t border-neutral-200 pt-4 text-xs text-neutral-500 dark:text-neutral-400 print:block">
           {t("report.footer")}
         </footer>
       </article>

@@ -33,24 +33,14 @@ import { LoadError, LoadSpinner } from "@/components/LoadError";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/input";
-
-function formatDate(iso: string): string {
-  try {
-    return new Date(iso).toLocaleDateString("es", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
-  } catch {
-    return iso;
-  }
-}
+import { useFormato } from "@/lib/formato";
 
 function isHttpUrl(value: string): boolean {
   return /^https?:\/\//i.test(value.trim());
 }
 
 export default function IntegrationsPage() {
+  const { fecha } = useFormato();
   const { t } = useI18n();
   const { data, status, error, reload, setData } = useAsyncData(async () => {
     const meData = await getMe();
@@ -203,7 +193,7 @@ export default function IntegrationsPage() {
       {/* Add webhook */}
       <Card>
         <CardHeader className="flex flex-row items-center gap-2">
-          <Plus className="h-5 w-5 text-neutral-400 dark:text-neutral-500" />
+          <Plus className="h-5 w-5 text-neutral-500 dark:text-neutral-400" />
           <CardTitle>{t("integrations.add.title")}</CardTitle>
         </CardHeader>
         <CardContent>
@@ -246,10 +236,10 @@ export default function IntegrationsPage() {
               {t("integrations.add.submit")}
             </Button>
           </form>
-          <p className="mt-2 text-xs text-neutral-400 dark:text-neutral-500">
+          <p className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
             {t("integrations.add.hint")}
           </p>
-          <p className="mt-1 text-xs text-neutral-400 dark:text-neutral-500">
+          <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
             {t("integrations.add.chatHint")}
           </p>
         </CardContent>
@@ -258,7 +248,7 @@ export default function IntegrationsPage() {
       {/* Webhooks list */}
       <Card>
         <CardHeader className="flex flex-row items-center gap-2">
-          <WebhookIcon className="h-5 w-5 text-neutral-400 dark:text-neutral-500" />
+          <WebhookIcon className="h-5 w-5 text-neutral-500 dark:text-neutral-400" />
           <CardTitle>{t("integrations.list.title")}</CardTitle>
         </CardHeader>
         <CardContent>
@@ -273,11 +263,11 @@ export default function IntegrationsPage() {
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                       <div className="min-w-0">
                         <p className="truncate font-medium text-neutral-900 dark:text-neutral-100">{w.url}</p>
-                        <p className="mt-0.5 text-xs text-neutral-400 dark:text-neutral-500">
+                        <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
                           {w.survey_id
                             ? t("integrations.list.survey", { title: surveyTitle(w.survey_id) })
                             : t("integrations.allSurveys")}{" "}
-                          {t("integrations.list.created", { date: formatDate(w.created_at) })}
+                          {t("integrations.list.created", { date: fecha(w.created_at) })}
                           {!w.active && t("integrations.list.inactive")}
                         </p>
                       </div>
@@ -353,7 +343,7 @@ export default function IntegrationsPage() {
           ) : (
             <div className="py-10 text-center">
               <WebhookIcon className="mx-auto h-8 w-8 text-neutral-300 dark:text-neutral-600" />
-              <p className="mt-3 text-sm text-neutral-400 dark:text-neutral-500">
+              <p className="mt-3 text-sm text-neutral-500 dark:text-neutral-400">
                 {t("integrations.list.empty")}
               </p>
             </div>
@@ -364,7 +354,7 @@ export default function IntegrationsPage() {
       {/* Help block */}
       <Card>
         <CardContent className="flex items-start gap-3 py-5">
-          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-neutral-400 dark:text-neutral-500" />
+          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-neutral-500 dark:text-neutral-400" />
           <div className="space-y-1 text-sm text-neutral-600 dark:text-neutral-300">
             <p>
               {t("integrations.help.sentWith")}

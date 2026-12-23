@@ -223,7 +223,7 @@ export default function SurveysListPage() {
           />
           <div className="min-w-0 flex-1 divide-y divide-neutral-200 dark:divide-neutral-800 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900">
           {visibles.length === 0 && (
-            <p className="px-5 py-10 text-center text-sm text-neutral-400">
+            <p className="px-5 py-10 text-center text-sm text-neutral-500 dark:text-neutral-400">
               {t("surveys.emptyFolder")}
             </p>
           )}
@@ -255,7 +255,7 @@ export default function SurveysListPage() {
                     {t("surveys.responsesCount", { n: s.response_count })}
                   </Link>
                   {s.is_evaluation && (
-                    <span className="rounded-full bg-neutral-900/5 dark:bg-white/10 px-2 py-0.5 font-medium text-neutral-500 dark:text-neutral-400">
+                    <span className="rounded-full bg-neutral-900/5 dark:bg-white/10 px-2 py-0.5 font-medium text-neutral-600 dark:text-neutral-400">
                       {t("surveys.exam")}
                     </span>
                   )}
@@ -385,7 +385,7 @@ function TrashPanel({
         <div className="flex items-start justify-between border-b border-neutral-200 dark:border-neutral-800 px-6 py-4">
           <div>
             <h2 className="flex items-center gap-2 text-lg font-semibold">
-              <Trash2 className="h-5 w-5 text-neutral-400" />
+              <Trash2 className="h-5 w-5 text-neutral-500 dark:text-neutral-400" />
               {t("surveys.trash.title")}
             </h2>
             <p className="mt-0.5 text-sm text-neutral-500 dark:text-neutral-400">
@@ -394,7 +394,7 @@ function TrashPanel({
           </div>
           <button
             onClick={onClose}
-            className="rounded-md p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 dark:text-neutral-500 dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
+            className="rounded-md p-1 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
             aria-label={t("surveys.closeModal")}
           >
             <X className="h-5 w-5" />
@@ -519,7 +519,7 @@ function TemplateGallery({
           <button
             onClick={onClose}
             disabled={!!creatingId}
-            className="rounded-md p-1 text-neutral-400 dark:text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-neutral-700 dark:hover:text-neutral-300 disabled:opacity-40"
+            className="rounded-md p-1 text-neutral-500 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-neutral-700 dark:hover:text-neutral-300 disabled:opacity-40"
             aria-label={t("surveys.closeModal")}
           >
             <X className="w-5 h-5" />
@@ -546,7 +546,7 @@ function TemplateGallery({
                     className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
                     style={{ backgroundColor: tpl.accent }}
                   />
-                  <span className="ml-auto rounded-full bg-neutral-100 dark:bg-neutral-800 px-2 py-0.5 text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
+                  <span className="ml-auto rounded-full bg-neutral-100 dark:bg-neutral-800 px-2 py-0.5 text-[11px] font-medium text-neutral-600 dark:text-neutral-400">
                     {t(`tpl.cat.${tpl.category}`)}
                   </span>
                 </div>

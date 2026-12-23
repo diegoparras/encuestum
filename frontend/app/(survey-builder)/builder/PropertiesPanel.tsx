@@ -205,10 +205,10 @@ export function PropertiesPanel({
           </Field>
           {/* Honestidad sobre el alcance: fuera del modo lista el límite no es
               un candado, y conviene que quien lo configura lo sepa. */}
-          <p className="text-xs text-neutral-400 dark:text-neutral-500">
+          <p className="text-xs text-neutral-500 dark:text-neutral-400">
             {t("builder.props.maxAttemptsHint")}
           </p>
-          <p className="text-xs text-neutral-400 dark:text-neutral-500">
+          <p className="text-xs text-neutral-500 dark:text-neutral-400">
             {t("builder.props.scheduleHint")}
           </p>
           </Tema>
@@ -231,7 +231,7 @@ export function PropertiesPanel({
               className="w-full rounded-md border border-neutral-200 px-2.5 py-2 text-sm outline-none focus:border-neutral-400 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-100 dark:placeholder:text-neutral-500"
             />
           </Field>
-          <p className="-mt-2 mb-4 text-xs text-neutral-400 dark:text-neutral-500">
+          <p className="-mt-2 mb-4 text-xs text-neutral-500 dark:text-neutral-400">
             {t("builder.props.thankYouHint")}
           </p>
           <Field label={t("builder.props.gradingMessage")}>
@@ -243,7 +243,7 @@ export function PropertiesPanel({
               className="w-full rounded-md border border-neutral-200 px-2.5 py-2 text-sm outline-none focus:border-neutral-400 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-100 dark:placeholder:text-neutral-500"
             />
           </Field>
-          <p className="-mt-2 mb-4 text-xs text-neutral-400 dark:text-neutral-500">
+          <p className="-mt-2 mb-4 text-xs text-neutral-500 dark:text-neutral-400">
             {t("builder.props.gradingHint")}
           </p>
           <Field label={t("builder.props.redirectOptional")}>
@@ -255,7 +255,7 @@ export function PropertiesPanel({
               className="w-full rounded-md border border-neutral-200 px-2.5 py-2 text-sm outline-none focus:border-neutral-400 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-100 dark:placeholder:text-neutral-500"
             />
           </Field>
-          <p className="-mt-2 text-xs text-neutral-400 dark:text-neutral-500">
+          <p className="-mt-2 text-xs text-neutral-500 dark:text-neutral-400">
             {t("builder.props.redirectHint")}
           </p>
           </Tema>
@@ -516,7 +516,7 @@ export function PropertiesPanel({
       )}
 
       {q.type === "consent" && (
-        <p className="text-[11px] text-neutral-400">{t("builder.props.consentHint")}</p>
+        <p className="text-[11px] text-neutral-500 dark:text-neutral-400">{t("builder.props.consentHint")}</p>
       )}
 
       {q.type === "date" && (
@@ -642,7 +642,7 @@ export function PropertiesPanel({
           <div className="mt-2">
             <div className="mb-1 flex items-center justify-between text-xs text-neutral-600 dark:text-neutral-300">
               <span>{t("builder.props.boxOpacity")}</span>
-              <span className="tabular-nums text-neutral-400 dark:text-neutral-500">
+              <span className="tabular-nums text-neutral-500 dark:text-neutral-400">
                 {Math.round((q.boxOpacity ?? 0) * 100)}%
               </span>
             </div>
@@ -656,7 +656,7 @@ export function PropertiesPanel({
               }
               className="w-full accent-[#8faf0e]"
             />
-            <p className="mt-1 text-[11px] leading-relaxed text-neutral-400 dark:text-neutral-500">
+            <p className="mt-1 text-[11px] leading-relaxed text-neutral-500 dark:text-neutral-400">
               {t("builder.props.boxOpacityHint")}
             </p>
           </div>
@@ -721,7 +721,7 @@ export function PropertiesPanel({
             }
             className="w-full rounded-md border border-neutral-200 px-2.5 py-2 text-sm outline-none focus:border-neutral-400 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-100 dark:placeholder:text-neutral-500"
           />
-          <p className="mt-1 text-xs text-neutral-400 dark:text-neutral-500">
+          <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
             {t("builder.props.maxCharsHint")}
           </p>
         </Field>
@@ -816,7 +816,7 @@ function VisibilitySection({
       />
 
       {others.length === 0 && !enabled && (
-        <p className="mt-1 text-[11px] text-neutral-400 dark:text-neutral-500">
+        <p className="mt-1 text-[11px] text-neutral-500 dark:text-neutral-400">
           {t("builder.props.needPriorQuestion")}
         </p>
       )}
@@ -963,9 +963,9 @@ function BranchingSection({
   return (
     <div className="mt-4 rounded-xl border border-neutral-200 dark:border-neutral-800 p-3">
       <div className="mb-1 inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-600 dark:text-neutral-300">
-        <GitBranch className="h-3.5 w-3.5 text-neutral-400 dark:text-neutral-500" /> {t("builder.branch.title")}
+        <GitBranch className="h-3.5 w-3.5 text-neutral-500 dark:text-neutral-400" /> {t("builder.branch.title")}
       </div>
-      <p className="mb-2 text-[11px] leading-relaxed text-neutral-400 dark:text-neutral-500">
+      <p className="mb-2 text-[11px] leading-relaxed text-neutral-500 dark:text-neutral-400">
         {t("builder.branch.hint")}
       </p>
 
@@ -1042,7 +1042,7 @@ function BranchingSection({
               <button
                 type="button"
                 onClick={() => removeRule(rule.id)}
-                className="shrink-0 p-1 text-neutral-400 dark:text-neutral-500 hover:text-red-600"
+                className="shrink-0 p-1 text-neutral-500 dark:text-neutral-400 hover:text-red-600"
                 aria-label={t("builder.branch.removeJump")}
                 title={t("builder.branch.removeJump")}
               >
@@ -1062,7 +1062,7 @@ function BranchingSection({
       </button>
 
       {rules.length > 0 && (
-        <p className="mt-2 text-[11px] leading-relaxed text-neutral-400 dark:text-neutral-500">
+        <p className="mt-2 text-[11px] leading-relaxed text-neutral-500 dark:text-neutral-400">
           {t("builder.branch.footer")}
         </p>
       )}
@@ -1081,7 +1081,7 @@ function VideoSection({
   return (
     <div className="mb-4 rounded-xl border border-neutral-200 dark:border-neutral-800 p-3">
       <div className="mb-2.5 inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-600 dark:text-neutral-300">
-        <Film className="w-3.5 h-3.5 text-neutral-400 dark:text-neutral-500" /> {t("builder.video.title")}
+        <Film className="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400" /> {t("builder.video.title")}
       </div>
 
       <Field label={t("builder.video.urlLabel")}>
@@ -1136,7 +1136,7 @@ function SlugField({
   return (
     <Field label={t("builder.props.customLink")}>
       <div className="flex items-center rounded-md border border-neutral-200 focus-within:border-neutral-400 dark:border-neutral-700 dark:bg-neutral-800">
-        <span className="pl-2.5 text-sm text-neutral-400 dark:text-neutral-500 select-none">
+        <span className="pl-2.5 text-sm text-neutral-500 dark:text-neutral-400 select-none">
           /s/
         </span>
         <input
@@ -1151,7 +1151,7 @@ function SlugField({
           className="min-w-0 flex-1 rounded-md bg-transparent px-1 py-2 text-sm outline-none dark:text-neutral-100 dark:placeholder:text-neutral-500"
         />
       </div>
-      <p className="mt-1.5 text-xs text-neutral-400 dark:text-neutral-500">
+      <p className="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400">
         {t("builder.props.customLinkHint")}
       </p>
     </Field>

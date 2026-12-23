@@ -32,6 +32,14 @@
   color-scheme: dark;
 }
 
+/* Acento usado como letra (lib/tinta.ts): el tono según el tema. */
+[style*="--tinta-clara"] {
+  --enc-tinta: var(--tinta-clara);
+}
+[data-theme="dark"] [style*="--tinta-clara"] {
+  --enc-tinta: var(--tinta-oscura);
+}
+
 html,
 body {
   padding: 0;

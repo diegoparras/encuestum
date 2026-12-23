@@ -101,7 +101,7 @@ export function ShareDialog({
             </h2>
             <p className="mt-0.5 text-sm text-neutral-500 dark:text-neutral-400">{t("share.hint")}</p>
           </div>
-          <button type="button" onClick={onClose} aria-label={t("builder.inv.close")} className="rounded-md p-1 text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200">
+          <button type="button" onClick={onClose} aria-label={t("builder.inv.close")} className="rounded-md p-1 text-neutral-500 dark:text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -170,7 +170,7 @@ export function ShareDialog({
           <summary className="cursor-pointer text-sm text-neutral-600 dark:text-neutral-300">{t("surveys.embedHeading")}</summary>
           <div className="mt-2 flex items-start gap-2">
             <code className="min-w-0 flex-1 break-all rounded-md bg-neutral-50 p-2.5 font-mono text-xs text-neutral-700 dark:bg-neutral-950 dark:text-neutral-300">{embed}</code>
-            <button type="button" onClick={() => copiar("embed")} aria-label={t("surveys.copy")} title={t("surveys.copy")} className="rounded-md border border-neutral-200 p-2 text-neutral-500 hover:text-neutral-900 dark:border-neutral-700 dark:hover:text-neutral-100">
+            <button type="button" onClick={() => copiar("embed")} aria-label={t("surveys.copy")} title={t("surveys.copy")} className="rounded-md border border-neutral-200 p-2 text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:border-neutral-700 dark:hover:text-neutral-100">
               {copiado === "embed" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
             </button>
           </div>

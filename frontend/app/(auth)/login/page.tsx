@@ -136,7 +136,7 @@ function LoginForm() {
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="password">{t("auth.password.label")}</Label>
-                  <Link href="/forgot" className="text-xs font-medium text-primary hover:underline">
+                  <Link href="/forgot" className="text-xs font-medium text-[#5d7109] dark:text-primary hover:underline">
                     {t("auth.login.forgotLink")}
                   </Link>
                 </div>
@@ -169,7 +169,7 @@ function LoginForm() {
               {t("auth.login.noAccount")}{" "}
               <Link
                 href={`/register?next=${encodeURIComponent(next)}`}
-                className="font-medium text-primary hover:underline"
+                className="font-medium text-[#5d7109] dark:text-primary hover:underline"
               >
                 {t("auth.actions.createAccount")}
               </Link>

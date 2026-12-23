@@ -106,14 +106,14 @@ export function DesignPanel({
     >
       <div className="flex items-center justify-between px-5 pt-4">
         <h2 className="inline-flex items-center gap-2 text-sm font-semibold text-neutral-800 dark:text-neutral-100">
-          <Palette className="w-4 h-4 text-neutral-400 dark:text-neutral-500" /> {t("builder.design.title")}
+          <Palette className="w-4 h-4 text-neutral-500 dark:text-neutral-400" /> {t("builder.design.title")}
         </h2>
         <button
           type="button"
           onClick={onClose}
           aria-label={t("builder.inv.close")}
           title={t("builder.inv.close")}
-          className="-mr-1.5 rounded-md p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 dark:text-neutral-500 dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
+          className="-mr-1.5 rounded-md p-1.5 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
         >
           <X className="w-4 h-4" />
         </button>
@@ -202,7 +202,7 @@ export function DesignPanel({
             }}
             className="flex w-full items-center gap-2.5 rounded-xl border border-neutral-200 px-3 py-2.5 text-left hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800"
           >
-            <SlidersHorizontal className="h-4 w-4 shrink-0 text-neutral-400 dark:text-neutral-500" />
+            <SlidersHorizontal className="h-4 w-4 shrink-0 text-neutral-500 dark:text-neutral-400" />
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-semibold text-neutral-800 dark:text-neutral-100">
                 {t("builder.design.customize")}
@@ -211,7 +211,7 @@ export function DesignPanel({
                 {t("builder.design.customizeHint")}
               </span>
             </span>
-            <ChevronDown className={`h-4 w-4 shrink-0 text-neutral-400 transition-transform motion-reduce:transition-none ${personalizar ? "rotate-180" : ""}`} />
+            <ChevronDown className={`h-4 w-4 shrink-0 text-neutral-500 dark:text-neutral-400 transition-transform motion-reduce:transition-none ${personalizar ? "rotate-180" : ""}`} />
           </button>
 
           {personalizar && (
@@ -290,7 +290,7 @@ export function DesignPanel({
               <div className="mt-3">
                 <div className="mb-1 flex items-center justify-between text-xs text-neutral-600 dark:text-neutral-300">
                   <span>{t("builder.design.opacity")}</span>
-                  <span className="tabular-nums text-neutral-400 dark:text-neutral-500">
+                  <span className="tabular-nums text-neutral-500 dark:text-neutral-400">
                     {Math.round((design.backgroundOpacity ?? 1) * 100)}%
                   </span>
                 </div>
@@ -416,7 +416,7 @@ export function DesignPanel({
             <div className="mt-4">
               <div className="mb-1 flex items-center justify-between text-xs text-neutral-600 dark:text-neutral-300">
                 <span>{t("builder.design.opacity")}</span>
-                <span className="tabular-nums text-neutral-400 dark:text-neutral-500">
+                <span className="tabular-nums text-neutral-500 dark:text-neutral-400">
                   {Math.round((design.questionOpacity ?? 1) * 100)}%
                 </span>
               </div>
@@ -430,7 +430,7 @@ export function DesignPanel({
                 }
                 className="w-full accent-[#8faf0e]"
               />
-              <p className="mt-1 text-[11px] leading-relaxed text-neutral-400 dark:text-neutral-500">
+              <p className="mt-1 text-[11px] leading-relaxed text-neutral-500 dark:text-neutral-400">
                 {t("builder.design.opacityHint")}
               </p>
             </div>
@@ -467,7 +467,7 @@ export function DesignPanel({
                   </button>
                 )}
               </div>
-              <p className="mt-1 text-[11px] leading-relaxed text-neutral-400 dark:text-neutral-500">
+              <p className="mt-1 text-[11px] leading-relaxed text-neutral-500 dark:text-neutral-400">
                 {t("builder.design.boxTextHint")}
               </p>
             </div>
@@ -479,7 +479,7 @@ export function DesignPanel({
                 checked={!!design.glass}
                 onChange={(v) => patch({ glass: v })}
               />
-              <p className="mt-1 text-[11px] leading-relaxed text-neutral-400 dark:text-neutral-500">
+              <p className="mt-1 text-[11px] leading-relaxed text-neutral-500 dark:text-neutral-400">
                 {t("builder.design.glassHint")}
               </p>
             </div>
@@ -491,7 +491,7 @@ export function DesignPanel({
                 checked={!!design.transparentQuestions}
                 onChange={(v) => patch({ transparentQuestions: v })}
               />
-              <p className="mt-1 text-[11px] leading-relaxed text-neutral-400 dark:text-neutral-500">
+              <p className="mt-1 text-[11px] leading-relaxed text-neutral-500 dark:text-neutral-400">
                 {t("builder.design.transparentHint")}
               </p>
             </div>
@@ -503,7 +503,7 @@ export function DesignPanel({
                 checked={!!design.questionSeparator}
                 onChange={(v) => patch({ questionSeparator: v })}
               />
-              <p className="mt-1 text-[11px] leading-relaxed text-neutral-400 dark:text-neutral-500">
+              <p className="mt-1 text-[11px] leading-relaxed text-neutral-500 dark:text-neutral-400">
                 {t("builder.design.questionContainerHint")}
               </p>
             </div>
@@ -536,7 +536,7 @@ export function DesignPanel({
                 </button>
               )}
             </div>
-            <p className="mt-1 text-[11px] leading-relaxed text-neutral-400 dark:text-neutral-500">
+            <p className="mt-1 text-[11px] leading-relaxed text-neutral-500 dark:text-neutral-400">
               {t("builder.design.buttonsHint")}
             </p>
             <div className="mt-4">
@@ -545,7 +545,7 @@ export function DesignPanel({
                 checked={!!design.buttonShadow}
                 onChange={(v) => patch({ buttonShadow: v })}
               />
-              <p className="mt-1 text-[11px] leading-relaxed text-neutral-400 dark:text-neutral-500">
+              <p className="mt-1 text-[11px] leading-relaxed text-neutral-500 dark:text-neutral-400">
                 {t("builder.design.buttonShadowHint")}
               </p>
             </div>
@@ -580,7 +580,7 @@ export function DesignPanel({
             </div>
             {/* Alineación por rol (opcional): pisa la base para cada sección */}
             <div className="mt-3 space-y-2">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
+              <p className="text-[11px] font-medium uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
                 {t("builder.design.alignPerRole")}
               </p>
               {([
@@ -623,7 +623,7 @@ export function DesignPanel({
                 );
               })}
             </div>
-            <p className="mt-2 text-[11px] leading-relaxed text-neutral-400 dark:text-neutral-500">
+            <p className="mt-2 text-[11px] leading-relaxed text-neutral-500 dark:text-neutral-400">
               {t("builder.design.alignmentHint")}
             </p>
           </Tema>
@@ -648,7 +648,7 @@ export function DesignPanel({
                 );
               })}
             </div>
-            <p className="mt-2 text-[11px] leading-relaxed text-neutral-400 dark:text-neutral-500">
+            <p className="mt-2 text-[11px] leading-relaxed text-neutral-500 dark:text-neutral-400">
               {t("builder.design.transitionsHint")}
             </p>
           </Tema>
@@ -659,7 +659,7 @@ export function DesignPanel({
               checked={!!design.chat}
               onChange={(v) => patch({ chat: v })}
             />
-            <p className="mt-1 text-[11px] leading-relaxed text-neutral-400 dark:text-neutral-500">
+            <p className="mt-1 text-[11px] leading-relaxed text-neutral-500 dark:text-neutral-400">
               {t("builder.design.chatHint")}
             </p>
 
@@ -853,7 +853,7 @@ export function DesignPanel({
                         aria-label={t("builder.design.tyEmoji")}
                       />
                     </div>
-                    <p className="mt-1 text-[11px] text-neutral-400 dark:text-neutral-500">
+                    <p className="mt-1 text-[11px] text-neutral-500 dark:text-neutral-400">
                       {t("builder.design.tyIconHint")}
                     </p>
                   </div>
@@ -869,7 +869,7 @@ export function DesignPanel({
                       placeholder={t("builder.design.tyTitlePh")}
                       className="w-full rounded-md border border-neutral-200 px-2.5 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800"
                     />
-                    <p className="mt-1 text-[11px] text-neutral-400 dark:text-neutral-500">
+                    <p className="mt-1 text-[11px] text-neutral-500 dark:text-neutral-400">
                       {t("builder.design.tyTokenHint")}
                     </p>
                   </div>
@@ -908,7 +908,7 @@ export function DesignPanel({
                           className="h-9 w-14 rounded-lg border border-neutral-200 text-center text-lg dark:border-neutral-700 dark:bg-neutral-800"
                           aria-label={t("builder.design.tyCelebrationEmoji")}
                         />
-                        <span className="text-[11px] text-neutral-400 dark:text-neutral-500">
+                        <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
                           {t("builder.design.tyCelebrationEmojiHint")}
                         </span>
                       </div>
@@ -946,7 +946,7 @@ export function DesignPanel({
                           <button
                             type="button"
                             onClick={() => setCtas(ctas.filter((_, j) => j !== i))}
-                            className="grid h-8 w-8 place-items-center rounded-md text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                            className="grid h-8 w-8 place-items-center rounded-md text-neutral-500 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800"
                             aria-label={t("builder.design.tyCtaRemove")}
                           >
                             <Trash2 className="h-4 w-4" />
@@ -957,7 +957,7 @@ export function DesignPanel({
                         <button
                           type="button"
                           onClick={() => setCtas([...ctas, { label: "", url: "" }])}
-                          className="inline-flex items-center gap-1.5 rounded-md border border-dashed border-neutral-300 px-2.5 py-1.5 text-xs font-medium text-neutral-500 hover:border-neutral-400 dark:border-neutral-700"
+                          className="inline-flex items-center gap-1.5 rounded-md border border-dashed border-neutral-300 px-2.5 py-1.5 text-xs font-medium text-neutral-500 dark:text-neutral-400 hover:border-neutral-400 dark:border-neutral-700"
                         >
                           <Plus className="h-3.5 w-3.5" /> {t("builder.design.tyCtaAdd")}
                         </button>
@@ -985,7 +985,7 @@ export function DesignPanel({
                       onChange={(e) => patchTy({ redirectCountdown: Math.max(0, Number(e.target.value) || 0) })}
                       className="w-24 rounded-md border border-neutral-200 px-2.5 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800"
                     />
-                    <p className="mt-1 text-[11px] text-neutral-400 dark:text-neutral-500">
+                    <p className="mt-1 text-[11px] text-neutral-500 dark:text-neutral-400">
                       {t("builder.design.tyCountdownHint")}
                     </p>
                   </div>
@@ -1060,7 +1060,7 @@ export function DesignPanel({
                 <div>
                   <div className="mb-1 flex items-center justify-between text-xs text-neutral-600 dark:text-neutral-300">
                     <span>{t("builder.design.volume")}</span>
-                    <span className="tabular-nums text-neutral-400 dark:text-neutral-500">
+                    <span className="tabular-nums text-neutral-500 dark:text-neutral-400">
                       {Math.round((audio.volume ?? 0.6) * 100)}%
                     </span>
                   </div>
@@ -1075,7 +1075,7 @@ export function DesignPanel({
                     className="w-full accent-[#8faf0e]"
                   />
                 </div>
-                <p className="text-[11px] leading-relaxed text-neutral-400 dark:text-neutral-500">
+                <p className="text-[11px] leading-relaxed text-neutral-500 dark:text-neutral-400">
                   {t("builder.design.musicHint")}
                 </p>
               </div>
@@ -1129,7 +1129,7 @@ function FontPicker({ value, onPick }: { value: string; onPick: (id: string) => 
     <>
             {/* Buscador de Google Fonts */}
             <div className="relative mb-3">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400 dark:text-neutral-500" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500 dark:text-neutral-400" />
               <input
                 type="text"
                 value={fontQuery}
@@ -1144,7 +1144,7 @@ function FontPicker({ value, onPick }: { value: string; onPick: (id: string) => 
                 {/* Chip "Actual" cuando la fuente aplicada no está en los resultados */}
                 {value && !filteredFonts.some((f) => f.id === value) && (
                   <div className="mb-2 inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#8faf0e] bg-[#8faf0e0a] px-2.5 py-1 text-xs text-neutral-700 dark:text-neutral-300">
-                    <span className="text-neutral-400 dark:text-neutral-500">{t("builder.design.current")}</span>
+                    <span className="text-neutral-500 dark:text-neutral-400">{t("builder.design.current")}</span>
                     <span
                       className="truncate"
                       style={{ fontFamily: fontCssFamily(value) }}
@@ -1155,7 +1155,7 @@ function FontPicker({ value, onPick }: { value: string; onPick: (id: string) => 
                 )}
 
                 {filteredFonts.length === 0 ? (
-                  <p className="py-6 text-center text-sm text-neutral-400 dark:text-neutral-500">
+                  <p className="py-6 text-center text-sm text-neutral-500 dark:text-neutral-400">
                     {t("builder.design.noFontResults", { q: debouncedFontQuery })}
                   </p>
                 ) : (
@@ -1179,7 +1179,7 @@ function FontPicker({ value, onPick }: { value: string; onPick: (id: string) => 
                             >
                               {f.id === "system" ? t("builder.font.system") : f.label}
                             </span>
-                            <span className="ml-auto shrink-0 text-[10px] uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
+                            <span className="ml-auto shrink-0 text-[10px] uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
                               {t(`builder.fontcat.${f.category}`)}
                             </span>
                             {active && (
@@ -1215,7 +1215,7 @@ function FontPicker({ value, onPick }: { value: string; onPick: (id: string) => 
                       >
                         {f.id === "system" ? t("builder.font.system") : f.label}
                       </div>
-                      <div className="mt-0.5 text-[10px] uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
+                      <div className="mt-0.5 text-[10px] uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
                         {t(`builder.fontcat.${f.category}`)}
                       </div>
                       {active && (
@@ -1334,7 +1334,7 @@ function StateScreenEditor({
           <button
             type="button"
             onClick={() => onSet(undefined)}
-            className="ml-auto text-xs text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
+            className="ml-auto text-xs text-neutral-500 dark:text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
           >
             {t("builder.design.clear")}
           </button>
@@ -1432,8 +1432,8 @@ function Section({
 }) {
   return (
     <section className="mb-7">
-      <h3 className="mb-3 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
-        <span className="text-neutral-400 dark:text-neutral-500">{icon}</span>
+      <h3 className="mb-3 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+        <span className="text-neutral-500 dark:text-neutral-400">{icon}</span>
         {title}
       </h3>
       {children}

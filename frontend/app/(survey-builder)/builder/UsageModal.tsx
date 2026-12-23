@@ -5,6 +5,7 @@ import { X, Sparkles } from "lucide-react";
 import type { UsageInfo } from "../aiApi";
 import { useI18n } from "@/lib/i18n";
 import { useDialogA11y } from "@/lib/useDialogA11y";
+import { useFormato } from "@/lib/formato";
 
 interface Props {
   usage: UsageInfo;
@@ -39,7 +40,7 @@ export function UsageModal({ usage, onClose }: Props) {
           </div>
           <button
             onClick={onClose}
-            className="text-neutral-400 hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-300"
+            className="text-neutral-500 hover:text-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-300"
             aria-label={t("builder.usage.close")}
           >
             <X className="h-5 w-5" />
@@ -66,7 +67,7 @@ export function UsageModal({ usage, onClose }: Props) {
               {hasCost ? (
                 <>≈ US$ {usage.cost_usd!.toFixed(4)}</>
               ) : (
-                <span className="text-sm font-medium text-neutral-400 dark:text-neutral-500">
+                <span className="text-sm font-medium text-neutral-500 dark:text-neutral-400">
                   {t("builder.usage.noPrice")}
                 </span>
               )}
@@ -97,6 +98,7 @@ function TokenBox({
   value: number;
   emphasis?: boolean;
 }) {
+  const { numero } = useFormato();
   return (
     <div
       className={`rounded-lg border px-2 py-2 ${
@@ -106,7 +108,7 @@ function TokenBox({
       }`}
     >
       <div className="text-base font-bold text-neutral-900 dark:text-neutral-100">
-        {value.toLocaleString("es")}
+        {numero(value)}
       </div>
       <div className="mt-0.5 text-[11px] text-neutral-500 dark:text-neutral-400">{label}</div>
     </div>

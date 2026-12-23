@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { surveyApi, SURVEY_ACCENT, type Folder } from "./surveyApi";
+import { useI18n } from "@/lib/i18n";
 
 /**
  * Árbol de carpetas del listado de encuestas.
@@ -50,6 +51,7 @@ export function FolderTree({
   looseCount,
   totalCount,
 }: Props) {
+  const { t } = useI18n();
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -74,7 +76,7 @@ export function FolderTree({
 
   async function crear(parentId: string | null) {
     const nombre = window.prompt(
-      parentId ? "Nombre de la subcarpeta" : "Nombre de la carpeta"
+      parentId ? t("folders.newSub") : t("folders.newName")
     );
     if (!nombre?.trim()) return;
     try {
@@ -86,18 +88,18 @@ export function FolderTree({
       if (parentId) setOpen((p) => new Set(p).add(parentId));
       onChanged();
     } catch (e: any) {
-      toast.error(e?.message || "No se pudo crear la carpeta.");
+      toast.error(e?.message || t("folders.err.create"));
     }
   }
 
   async function renombrar(f: Folder) {
-    const nombre = window.prompt("Nuevo nombre", f.name);
+    const nombre = window.prompt(t("folders.renamePrompt"), f.name);
     if (!nombre?.trim() || nombre.trim() === f.name) return;
     try {
       await surveyApi.updateFolder(f.id, { name: nombre.trim() });
       onChanged();
     } catch (e: any) {
-      toast.error(e?.message || "No se pudo renombrar.");
+      toast.error(e?.message || t("folders.err.rename"));
     }
   }
 
@@ -106,23 +108,21 @@ export function FolderTree({
       await surveyApi.updateFolder(f.id, { color });
       onChanged();
     } catch (e: any) {
-      toast.error(e?.message || "No se pudo cambiar el color.");
+      toast.error(e?.message || t("folders.err.color"));
     }
   }
 
   async function borrar(f: Folder) {
     const msg =
-      `¿Borrar la carpeta "${f.name}"?\n\n` +
-      `Las encuestas que contenga NO se borran: quedan un nivel más arriba. ` +
-      `Sus subcarpetas también suben.`;
+      `${t("folders.confirmDelete", { name: f.name })}\n\n${t("folders.confirmDeleteBody")}`;
     if (!window.confirm(msg)) return;
     try {
       await surveyApi.deleteFolder(f.id);
       if (selected === f.id) onSelect(null);
       onChanged();
-      toast.success("Carpeta borrada. Su contenido subió un nivel.");
+      toast.success(t("folders.deleted"));
     } catch (e: any) {
-      toast.error(e?.message || "No se pudo borrar la carpeta.");
+      toast.error(e?.message || t("folders.err.delete"));
     }
   }
 
@@ -135,9 +135,9 @@ export function FolderTree({
     try {
       await surveyApi.moveSurveys([id], destino);
       onChanged();
-      toast.success(destino ? "Encuesta movida." : "Encuesta sin clasificar.");
+      toast.success(destino ? t("folders.moved") : t("folders.movedLoose"));
     } catch (err: any) {
-      toast.error(err?.message || "No se pudo mover la encuesta.");
+      toast.error(err?.message || t("folders.err.move"));
     } finally {
       setBusy(false);
     }
@@ -171,7 +171,7 @@ export function FolderTree({
         >
           <button
             onClick={() => toggle(f.id)}
-            aria-label={abierta ? "Contraer" : "Expandir"}
+            aria-label={abierta ? t("folders.collapse") : t("folders.expand")}
             className={`grid h-5 w-5 shrink-0 place-items-center rounded text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 ${
               hijas.length ? "" : "invisible"
             }`}
@@ -188,7 +188,7 @@ export function FolderTree({
             />
             <span className={`truncate ${activa ? "font-medium" : ""}`}>{f.name}</span>
             {f.survey_count > 0 && (
-              <span className="ml-auto shrink-0 tabular-nums text-xs text-neutral-400">
+              <span className="ml-auto shrink-0 tabular-nums text-xs text-neutral-500 dark:text-neutral-400">
                 {f.survey_count}
               </span>
             )}
@@ -211,14 +211,14 @@ export function FolderTree({
   return (
     <aside className="w-full shrink-0 sm:w-56">
       <div className="mb-2 flex items-center justify-between px-1">
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-neutral-400">
-          Carpetas
+        <span className="text-[11px] font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+          {t("folders.title")}
         </span>
         <button
           onClick={() => crear(null)}
-          title="Nueva carpeta"
-          aria-label="Nueva carpeta"
-          className="rounded-md p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
+          title={t("folders.new")}
+          aria-label={t("folders.new")}
+          className="rounded-md p-1 text-neutral-500 dark:text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
         >
           <FolderPlus className="h-4 w-4" />
         </button>
@@ -233,9 +233,9 @@ export function FolderTree({
               : "hover:bg-neutral-50 dark:hover:bg-neutral-800/60"
           }`}
         >
-          <Layers className="h-4 w-4 shrink-0 text-neutral-400" />
-          Todas
-          <span className="ml-auto tabular-nums text-xs text-neutral-400">{totalCount}</span>
+          <Layers className="h-4 w-4 shrink-0 text-neutral-500 dark:text-neutral-400" />
+          {t("folders.all")}
+          <span className="ml-auto tabular-nums text-xs text-neutral-500 dark:text-neutral-400">{totalCount}</span>
         </button>
 
         <button
@@ -252,9 +252,9 @@ export function FolderTree({
               : undefined
           }
         >
-          <Inbox className="h-4 w-4 shrink-0 text-neutral-400" />
-          Sin clasificar
-          <span className="ml-auto tabular-nums text-xs text-neutral-400">{looseCount}</span>
+          <Inbox className="h-4 w-4 shrink-0 text-neutral-500 dark:text-neutral-400" />
+          {t("folders.loose")}
+          <span className="ml-auto tabular-nums text-xs text-neutral-500 dark:text-neutral-400">{looseCount}</span>
         </button>
 
         {raiz.map((f) => (
@@ -262,8 +262,8 @@ export function FolderTree({
         ))}
 
         {folders.length === 0 && (
-          <p className="px-2 py-3 text-xs leading-relaxed text-neutral-400">
-            Creá una carpeta y arrastrá encuestas para ordenarlas.
+          <p className="px-2 py-3 text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
+            {t("folders.empty")}
           </p>
         )}
       </div>
@@ -285,13 +285,14 @@ function MenuCarpeta({
   onSub: () => void;
   onDelete: () => void;
 }) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   return (
     <div className="relative">
       <button
         onClick={() => setOpen((v) => !v)}
-        aria-label={`Opciones de ${folder.name}`}
-        className="grid h-6 w-6 place-items-center rounded text-neutral-400 opacity-0 hover:bg-neutral-200 hover:text-neutral-700 focus:opacity-100 group-hover:opacity-100 dark:hover:bg-neutral-700"
+        aria-label={t("folders.options", { name: folder.name })}
+        className="grid h-6 w-6 place-items-center rounded text-neutral-500 dark:text-neutral-400 opacity-0 hover:bg-neutral-200 hover:text-neutral-700 focus:opacity-100 group-hover:opacity-100 dark:hover:bg-neutral-700"
       >
         <MoreVertical className="h-3.5 w-3.5" />
       </button>
@@ -303,22 +304,22 @@ function MenuCarpeta({
               onClick={() => { setOpen(false); onRename(); }}
               className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-neutral-100 dark:hover:bg-neutral-800"
             >
-              <Pencil className="h-3.5 w-3.5" /> Renombrar
+              <Pencil className="h-3.5 w-3.5" /> {t("folders.rename")}
             </button>
             <button
               onClick={() => { setOpen(false); onSub(); }}
               className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-neutral-100 dark:hover:bg-neutral-800"
             >
-              <FolderPlus className="h-3.5 w-3.5" /> Nueva subcarpeta
+              <FolderPlus className="h-3.5 w-3.5" /> {t("folders.addSub")}
             </button>
             {/* Color libre: el selector nativo, no una paleta cerrada. */}
             <label className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-neutral-100 dark:hover:bg-neutral-800">
-              <Palette className="h-3.5 w-3.5" /> Color
+              <Palette className="h-3.5 w-3.5" /> {t("folders.color")}
               <input
                 type="color"
                 value={folder.color || COLOR_POR_DEFECTO}
                 onChange={(e) => onColor(e.target.value)}
-                aria-label={`Color de ${folder.name}`}
+                aria-label={t("folders.colorOf", { name: folder.name })}
                 className="ml-auto h-5 w-8 cursor-pointer rounded border-0 bg-transparent p-0"
               />
             </label>
@@ -327,7 +328,7 @@ function MenuCarpeta({
               onClick={() => { setOpen(false); onDelete(); }}
               className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"
             >
-              <Trash2 className="h-3.5 w-3.5" /> Borrar carpeta
+              <Trash2 className="h-3.5 w-3.5" /> {t("folders.delete")}
             </button>
           </div>
         </>

@@ -8,6 +8,10 @@ import { useAsyncData } from "@/lib/useAsyncData";
 import { LoadError, LoadSpinner } from "@/components/LoadError";
 
 import { formatSeconds, ChoiceChart, RatingChart, TextList, FilesList, EmptyHint, SignificanceBadge, Timeline, Stat, RatingStats, NpsBlock, MatrixChart, RankingChart, NumericChart, DatesChart } from "./SummaryCharts";
+import { plural, useFormato } from "@/lib/formato";
+import { detalleSenal } from "./Examenes";
+import { tinta } from "@/lib/tinta";
+import { readableForeground } from "./builder/model";
 
 /**
  * Panel de resultados estilo "Resumen" de Google Forms.
@@ -60,23 +64,23 @@ export function SummaryPanel({
 
       {hasResponses && (
         <div className="flex flex-wrap items-center gap-2 text-xs print:hidden">
-          <CalendarDays className="h-3.5 w-3.5 text-neutral-400" />
-          <span className="font-medium text-neutral-500 dark:text-neutral-400">Período</span>
+          <CalendarDays className="h-3.5 w-3.5 text-neutral-500 dark:text-neutral-400" />
+          <span className="font-medium text-neutral-500 dark:text-neutral-400">{t("sum.period")}</span>
           <input
             type="date"
             value={dateFrom}
             max={dateTo || undefined}
             onChange={(e) => setDateFrom(e.target.value)}
-            aria-label="Desde"
+            aria-label={t("sum.from")}
             className="rounded-lg border border-neutral-300 bg-white px-2 py-1 dark:border-neutral-700 dark:bg-neutral-800"
           />
-          <span className="text-neutral-400">a</span>
+          <span className="text-neutral-500 dark:text-neutral-400">{t("sum.toWord")}</span>
           <input
             type="date"
             value={dateTo}
             min={dateFrom || undefined}
             onChange={(e) => setDateTo(e.target.value)}
-            aria-label="Hasta"
+            aria-label={t("sum.to")}
             className="rounded-lg border border-neutral-300 bg-white px-2 py-1 dark:border-neutral-700 dark:bg-neutral-800"
           />
           {(dateFrom || dateTo) && (
@@ -87,7 +91,7 @@ export function SummaryPanel({
               }}
               className="text-neutral-500 underline hover:text-neutral-800 dark:text-neutral-400"
             >
-              Todo el período
+              {t("sum.allPeriod")}
             </button>
           )}
           <span className="ml-auto flex items-center gap-2">
@@ -96,14 +100,14 @@ export function SummaryPanel({
                 href={surveyApi.crosstabUrl(surveyId, opts, "xlsx")}
                 className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 px-2.5 py-1 font-medium text-neutral-600 hover:bg-neutral-50 dark:border-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-800"
               >
-                <Download className="h-3.5 w-3.5" /> Exportar cruce
+                <Download className="h-3.5 w-3.5" /> {t("sum.exportCross")}
               </a>
             )}
             <button
               onClick={imprimir}
               className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 px-2.5 py-1 font-medium text-neutral-600 hover:bg-neutral-50 dark:border-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-800"
             >
-              <Printer className="h-3.5 w-3.5" /> Imprimir / PDF
+              <Printer className="h-3.5 w-3.5" /> {t("sum.print")}
             </button>
           </span>
         </div>
@@ -119,7 +123,7 @@ export function SummaryPanel({
           <p className="text-sm font-medium text-neutral-600 dark:text-neutral-300">
             {t("summary.empty.title")}
           </p>
-          <p className="mx-auto mt-1 max-w-xs text-sm text-neutral-400 dark:text-neutral-500">
+          <p className="mx-auto mt-1 max-w-xs text-sm text-neutral-500 dark:text-neutral-400">
             {t("summary.empty.body")}
           </p>
         </div>
@@ -146,13 +150,12 @@ export function SummaryPanel({
             <div className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>
-                Algunos grupos tienen menos de 30 respuestas (
-                {data.segment.values
-                  .filter((v) => v.small)
-                  .map((v) => `${v.label}: ${v.count}`)
-                  .join(", ")}
-                ). Las diferencias entre grupos tan chicos pueden ser casualidad: mirá la marca de
-                significancia de cada pregunta antes de sacar conclusiones.
+                {t("sum.small", {
+                  x: data.segment.values
+                    .filter((v) => v.small)
+                    .map((v) => `${v.label}: ${v.count}`)
+                    .join(", "),
+                })}
               </span>
             </div>
           )}
@@ -232,7 +235,7 @@ function SummaryControls({
     <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-3 print:hidden dark:border-neutral-800 dark:bg-neutral-900/50">
       <div className="flex flex-wrap items-center gap-2">
         {/* Segmentar por */}
-        <label className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 dark:text-neutral-400">
+        <label className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-600 dark:text-neutral-400">
           <Layers className="h-3.5 w-3.5" /> {t("summary.segmentBy")}
         </label>
         <div className="relative min-w-0 max-w-full">
@@ -248,13 +251,13 @@ function SummaryControls({
               </option>
             ))}
           </select>
-          <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-400" />
+          <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-600 dark:text-neutral-400" />
         </div>
 
         <span className="mx-1 h-4 w-px bg-neutral-200 dark:bg-neutral-700" />
 
         {/* Filtros activos como chips */}
-        <label className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 dark:text-neutral-400">
+        <label className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-600 dark:text-neutral-400">
           <Filter className="h-3.5 w-3.5" /> {t("summary.filter")}
         </label>
         {filters.flatMap((f) =>
@@ -262,7 +265,7 @@ function SummaryControls({
             <span
               key={`${f.name}:${v}`}
               className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium"
-              style={{ backgroundColor: `${accent}1a`, color: accent }}
+              style={{ backgroundColor: `${accent}1a`, ...tinta(accent) }}
             >
               <span className="text-neutral-500 dark:text-neutral-400">{f.title}:</span>
               {labelFor(f.name, v)}
@@ -350,7 +353,7 @@ function FilterAdder({
       </select>
       <button
         onClick={onCancel}
-        className="rounded-md p-1 text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
+        className="rounded-md p-1 text-neutral-500 dark:text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
         aria-label={t("common.cancel")}
       >
         <X className="h-3.5 w-3.5" />
@@ -371,6 +374,7 @@ export function FunnelCard({
   surveyId: string;
   accent: string;
 }) {
+  const { t } = useI18n();
   const { data, status, error, reload } = useAsyncData(
     () => surveyApi.getFunnel(surveyId),
     [surveyId]
@@ -385,27 +389,26 @@ export function FunnelCard({
     <div className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-900">
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
-          <h3 className="font-medium text-neutral-900 dark:text-neutral-100">Embudo</h3>
-          <p className="mt-0.5 text-xs text-neutral-400 dark:text-neutral-500">
-            De la vista a la respuesta completa
+          <h3 className="font-medium text-neutral-900 dark:text-neutral-100">{t("sum.funnel")}</h3>
+          <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+            {t("sum.funnelSub")}
           </p>
         </div>
         <span
           className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium"
-          style={{ backgroundColor: `${accent}1a`, color: accent }}
+          style={{ backgroundColor: `${accent}1a`, ...tinta(accent) }}
         >
-          <Filter className="h-3 w-3" /> Conversión
+          <Filter className="h-3 w-3" /> {t("sum.conversion")}
         </span>
       </div>
       {data.views === 0 ? (
         <div className="rounded-lg border border-dashed border-neutral-300 py-10 text-center dark:border-neutral-700">
           <Eye className="mx-auto mb-2 h-6 w-6 text-neutral-300 dark:text-neutral-600" />
           <p className="text-sm font-medium text-neutral-600 dark:text-neutral-300">
-            Todavía no hay visitas registradas
+            {t("sum.noVisits")}
           </p>
-          <p className="mx-auto mt-1 max-w-xs text-sm text-neutral-400 dark:text-neutral-500">
-            Las vistas se cuentan desde ahora: compartí el enlace y acá vas a
-            ver cuánta gente entra, empieza y completa la encuesta.
+          <p className="mx-auto mt-1 max-w-xs text-sm text-neutral-600 dark:text-neutral-400">
+            {t("sum.noVisitsBody")}
           </p>
         </div>
       ) : (
@@ -419,10 +422,12 @@ export function FunnelCard({
 
 /** Los tres pasos del embudo con barras decrecientes y % entre pasos. */
 function FunnelSteps({ funnel, accent }: { funnel: Funnel; accent: string }) {
+  const { t } = useI18n();
+  const { numero } = useFormato();
   const steps = [
-    { label: "Vistas", count: funnel.views },
-    { label: "Comenzaron", count: funnel.starts },
-    { label: "Completaron", count: funnel.completions },
+    { label: t("sum.views"), count: funnel.views },
+    { label: t("sum.starts"), count: funnel.starts },
+    { label: t("sum.completions"), count: funnel.completions },
   ];
   const base = Math.max(1, funnel.views);
 
@@ -440,13 +445,13 @@ function FunnelSteps({ funnel, accent }: { funnel: Funnel; accent: string }) {
         return (
           <React.Fragment key={step.label}>
             {i > 0 && (
-              <div className="flex items-center gap-1.5 py-1.5 pl-1 text-xs text-neutral-400 dark:text-neutral-500">
+              <div className="flex items-center gap-1.5 py-1.5 pl-1 text-xs text-neutral-600 dark:text-neutral-400">
                 <ChevronDown className="h-3.5 w-3.5" />
                 <span>
                   {rate !== null ? (
                     <>
                       <span className="font-semibold text-neutral-600 dark:text-neutral-300">
-                        {rate}%
+                        {numero(rate)}%
                       </span>{" "}
                       {i === 1 ? "comenzaron" : "completaron"}
                     </>
@@ -460,7 +465,7 @@ function FunnelSteps({ funnel, accent }: { funnel: Funnel; accent: string }) {
               <div className="mb-1 flex items-baseline justify-between gap-3">
                 <span className="text-sm text-neutral-600 dark:text-neutral-300">{step.label}</span>
                 <span className="text-2xl font-semibold tabular-nums text-neutral-900 dark:text-neutral-100">
-                  {step.count.toLocaleString("es-AR")}
+                  {numero(step.count)}
                 </span>
               </div>
               <div className="h-3 w-full overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800">
@@ -484,12 +489,13 @@ function FunnelSteps({ funnel, accent }: { funnel: Funnel; accent: string }) {
 
 /** Top 5 de preguntas donde más gente abandonó, ordenado descendente. */
 function DropoffList({ items }: { items: Funnel["dropoff"] }) {
+  const { t } = useI18n();
   const top = [...items].sort((a, b) => b.count - a.count).slice(0, 5);
   const max = Math.max(1, ...top.map((d) => d.count));
   return (
     <div className="mt-5 border-t border-neutral-100 pt-4 dark:border-neutral-800">
-      <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
-        Dónde abandonan
+      <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-neutral-600 dark:text-neutral-400">
+        {t("sum.dropoff")}
       </h4>
       <div className="space-y-2">
         {top.map((d) => (
@@ -503,7 +509,7 @@ function DropoffList({ items }: { items: Funnel["dropoff"] }) {
                 style={{ width: `${(d.count / max) * 100}%` }}
               />
             </div>
-            <span className="shrink-0 tabular-nums text-sm text-neutral-500 dark:text-neutral-400">
+            <span className="shrink-0 tabular-nums text-sm text-neutral-600 dark:text-neutral-400">
               {d.count}
             </span>
           </div>
@@ -535,13 +541,13 @@ function QuestionCard({
         <div className="min-w-0">
           <h3 className="font-medium text-neutral-900 dark:text-neutral-100">
             {q.hidden_field && (
-              <span className="mr-1.5 rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-[10px] font-normal text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400">
+              <span className="mr-1.5 rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-[10px] font-normal text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400">
                 {t("summary.hiddenField")}
               </span>
             )}
             {q.title || q.name}
           </h3>
-          <p className="mt-0.5 text-xs text-neutral-400 dark:text-neutral-500">
+          <p className="mt-0.5 text-xs text-neutral-600 dark:text-neutral-400">
             {t("summary.answeredCount", { n: q.answered })}
             {q.timing ? ` · ${t("summary.medianTime", { s: formatSeconds(q.timing.median_seconds) })}` : ""}
             {q.kind === "choice" && q.multi ? ` · ${t("summary.multi")}` : ""}
@@ -620,14 +626,14 @@ function SegmentedChart({
       <table className="w-full min-w-[420px] border-collapse text-sm">
         <thead>
           <tr className="border-b border-neutral-200 dark:border-neutral-800">
-            <th className="py-2 pr-3 text-left font-medium text-neutral-400 dark:text-neutral-500" />
+            <th className="py-2 pr-3 text-left font-medium text-neutral-500 dark:text-neutral-400" />
             {cols.map((c) => (
               <th
                 key={c.value}
                 className="px-2 py-2 text-right font-medium text-neutral-600 dark:text-neutral-300"
               >
                 {c.label}
-                <span className="block text-[11px] font-normal text-neutral-400">
+                <span className="block text-[11px] font-normal text-neutral-500 dark:text-neutral-400">
                   n={c.count}
                 </span>
               </th>
@@ -648,7 +654,7 @@ function SegmentedChart({
                 return (
                   <td key={c.value} className="px-2 py-2 text-right tabular-nums">
                     <span className="font-medium text-neutral-800 dark:text-neutral-200">{cell}</span>
-                    <span className="ml-1 text-[11px] text-neutral-400">{pct}%</span>
+                    <span className="ml-1 text-[11px] text-neutral-500 dark:text-neutral-400">{pct}%</span>
                   </td>
                 );
               })}
@@ -667,25 +673,26 @@ function KindBadge({
   kind: SummaryQuestion["kind"];
   accent: string;
 }) {
+  const { t } = useI18n();
   const map: Record<
     SummaryQuestion["kind"],
     { icon: React.ComponentType<{ className?: string }>; label: string }
   > = {
-    choice: { icon: BarChart3, label: "Opciones" },
-    rating: { icon: Star, label: "Puntuación" },
-    text: { icon: MessageSquareText, label: "Texto" },
-    files: { icon: FileText, label: "Archivos" },
-    matrix: { icon: Grid3x3, label: "Matriz" },
-    ranking: { icon: ListOrdered, label: "Ranking" },
-    numeric: { icon: Hash, label: "Número" },
-    dates: { icon: CalendarDays, label: "Fecha" },
-    signature: { icon: PenLine, label: "Firma" },
+    choice: { icon: BarChart3, label: t("sum.k.choice") },
+    rating: { icon: Star, label: t("sum.k.rating") },
+    text: { icon: MessageSquareText, label: t("sum.k.text") },
+    files: { icon: FileText, label: t("sum.k.files") },
+    matrix: { icon: Grid3x3, label: t("sum.k.matrix") },
+    ranking: { icon: ListOrdered, label: t("sum.k.ranking") },
+    numeric: { icon: Hash, label: t("sum.k.numeric") },
+    dates: { icon: CalendarDays, label: t("sum.k.dates") },
+    signature: { icon: PenLine, label: t("sum.k.signature") },
   };
   const { icon: Icon, label } = map[kind];
   return (
     <span
       className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium"
-      style={{ backgroundColor: `${accent}1a`, color: accent }}
+      style={{ backgroundColor: `${accent}1a`, ...tinta(accent) }}
     >
       <Icon className="h-3 w-3" /> {label}
     </span>
@@ -699,6 +706,7 @@ function QuestionChart({
   q: SummaryQuestion;
   accent: string;
 }) {
+  const { t } = useI18n();
   switch (q.kind) {
     case "choice":
       return <ChoiceChart options={q.options} accent={accent} />;
@@ -731,10 +739,7 @@ function QuestionChart({
     case "signature":
       return (
         <p className="text-sm text-neutral-600 dark:text-neutral-300">
-          <span className="text-2xl font-semibold tabular-nums" style={{ color: accent }}>
-            {q.signed}
-          </span>{" "}
-          {q.signed === 1 ? "persona firmó" : "personas firmaron"}. Las firmas se ven en la ficha de cada respuesta.
+          {plural(t, "sum.signed", q.signed)}
         </p>
       );
     default:
@@ -754,15 +759,13 @@ function imprimir() {
   window.print();
 }
 
-const MOTIVOS: Record<string, string> = {
-  speeder: "Apurada",
-  straight_line: "En línea recta",
-  duplicate: "Duplicada",
-};
+const MOTIVOS = new Set(["speeder", "straight_line", "duplicate"]);
 
 /** Respuestas con señales de baja calidad, con la opción de excluirlas
  *  (reversible: se pueden volver a incluir desde la tabla de respuestas). */
 function QualityCard({ surveyId, onExcluded }: { surveyId: string; onExcluded: () => void }) {
+  const { t } = useI18n();
+  const motivo = (k: string) => (MOTIVOS.has(k) ? t(`sum.q.${k}`) : k);
   const { data, reload } = useAsyncData(() => surveyApi.getQuality(surveyId), [surveyId]);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -771,7 +774,7 @@ function QualityCard({ surveyId, onExcluded }: { surveyId: string; onExcluded: (
   for (const f of data.flagged) for (const r of f.reasons) porMotivo[r.code] = (porMotivo[r.code] ?? 0) + 1;
 
   async function excluir(d: QualityReport) {
-    if (!window.confirm(`¿Excluir ${d.flagged.length} respuestas de los resultados? Se pueden volver a incluir.`))
+    if (!window.confirm(t("sum.q.confirm", { n: d.flagged.length })))
       return;
     setBusy(true);
     try {
@@ -788,23 +791,23 @@ function QualityCard({ surveyId, onExcluded }: { surveyId: string; onExcluded: (
       <div className="flex flex-wrap items-center gap-2">
         <ShieldAlert className="h-4 w-4 text-amber-600" />
         <span className="font-medium text-amber-900 dark:text-amber-200">
-          {data.flagged.length} {data.flagged.length === 1 ? "respuesta" : "respuestas"} con señales de baja calidad
+          {plural(t, "sum.q.title", data.flagged.length)}
         </span>
         <span className="text-xs text-amber-800/80 dark:text-amber-300/80">
           {Object.entries(porMotivo)
-            .map(([k, n]) => `${MOTIVOS[k] ?? k}: ${n}`)
+            .map(([k, n]) => `${motivo(k)}: ${n}`)
             .join(" · ")}
         </span>
         <span className="ml-auto flex gap-2">
           <button onClick={() => setOpen((o) => !o)} className="text-xs font-medium text-amber-900 underline dark:text-amber-200">
-            {open ? "Ocultar" : "Ver detalle"}
+            {open ? t("sum.q.hide") : t("sum.q.detail")}
           </button>
           <button
             onClick={() => excluir(data)}
             disabled={busy}
             className="inline-flex items-center gap-1 rounded-md bg-amber-600 px-2 py-1 text-xs font-medium text-white hover:bg-amber-700 disabled:opacity-60"
           >
-            {busy && <Loader2 className="h-3 w-3 animate-spin" />} Excluirlas
+            {busy && <Loader2 className="h-3 w-3 animate-spin" />} {t("sum.q.exclude")}
           </button>
         </span>
       </div>
@@ -813,7 +816,7 @@ function QualityCard({ surveyId, onExcluded }: { surveyId: string; onExcluded: (
           {data.flagged.map((f) => (
             <li key={f.response_id}>
               <span className="font-mono opacity-60">{f.response_id.slice(0, 8)}</span> ·{" "}
-              {f.reasons.map((r) => `${MOTIVOS[r.code] ?? r.code} (${r.detail})`).join("; ")}
+              {f.reasons.map((r) => `${motivo(r.code)} (${detalleSenal(t, r)})`).join("; ")}
             </li>
           ))}
         </ul>
@@ -822,48 +825,50 @@ function QualityCard({ surveyId, onExcluded }: { surveyId: string; onExcluded: (
   );
 }
 
-const DISPOSITIVOS: Record<string, string> = { mobile: "Celular", desktop: "Computadora", tablet: "Tableta" };
+const DISPOSITIVOS = new Set(["mobile", "desktop", "tablet"]);
 
-function duracion(sec: number | null | undefined): string {
+function duracion(sec: number | null | undefined, num: (v: number, d?: number) => string): string {
   if (sec == null) return "—";
   if (sec < 90) return `${Math.round(sec)} s`;
   if (sec < 5400) return `${Math.round(sec / 60)} min`;
-  return `${(sec / 3600).toFixed(1).replace(".", ",")} h`;
+  return `${num(sec / 3600, 1)} h`;
 }
 
 /** Tiempo de completado, dispositivos y personas con una respuesta en curso. */
 function FunnelExtras({ funnel }: { funnel: Funnel }) {
-  const t = funnel.completion_seconds;
+  const { t } = useI18n();
+  const { numero } = useFormato();
+  const tiempo = funnel.completion_seconds;
   const devs = Object.entries(funnel.devices ?? {});
   const totalDev = devs.reduce((a, [, n]) => a + n, 0);
-  if (!t?.n && !totalDev && !funnel.in_progress) return null;
+  if (!tiempo?.n && !totalDev && !funnel.in_progress) return null;
   return (
     <div className="mt-5 grid grid-cols-1 gap-2 border-t border-neutral-100 pt-4 sm:grid-cols-3 dark:border-neutral-800">
-      {t && t.n > 0 && (
+      {tiempo && tiempo.n > 0 && (
         <Stat
-          label="Tiempo para completar"
+          label={t("sum.time")}
           value={
-            <span title={`Desde que abrió la encuesta hasta que la envió. Mitad central: ${duracion(t.p25)} a ${duracion(t.p75)}.`}>
-              {duracion(t.median)} <span className="text-xs font-normal text-neutral-400">mediana</span>
+            <span title={t("sum.timeTip", { a: duracion(tiempo.p25, numero), b: duracion(tiempo.p75, numero) })}>
+              {duracion(tiempo.median, numero)} <span className="text-xs font-normal text-neutral-500 dark:text-neutral-400">{t("sum.medianWord")}</span>
             </span>
           }
         />
       )}
       {totalDev > 0 && (
         <Stat
-          label="Dispositivo"
+          label={t("sum.device")}
           value={devs
             .sort((a, b) => b[1] - a[1])
-            .map(([k, n]) => `${DISPOSITIVOS[k] ?? k} ${Math.round((n / totalDev) * 100)}%`)
+            .map(([k, n]) => `${DISPOSITIVOS.has(k) ? t(`sum.dev.${k}`) : k} ${Math.round((n / totalDev) * 100)}%`)
             .join(" · ")}
         />
       )}
       {!!funnel.in_progress && (
         <Stat
-          label="En curso"
+          label={t("sum.inProgress")}
           value={
-            <span title="Personas identificadas (invitados o alumnos desde Moodle) con una respuesta a medio hacer guardada.">
-              {funnel.in_progress} {funnel.in_progress === 1 ? "persona" : "personas"}
+            <span title={t("sum.inProgressTip")}>
+              {plural(t, "sum.people", funnel.in_progress)}
             </span>
           }
         />
@@ -876,6 +881,7 @@ function FunnelExtras({ funnel }: { funnel: Funnel }) {
  *  servidor (no inventa). Si hay un segmento activo, el cruce va en el
  *  contexto, con su prueba de significancia. */
 function AskCard({ surveyId, segmentBy, accent }: { surveyId: string; segmentBy: string | null; accent: string }) {
+  const { t } = useI18n();
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<DataAnswer | null>(null);
@@ -898,15 +904,15 @@ function AskCard({ surveyId, segmentBy, accent }: { surveyId: string; segmentBy:
   return (
     <div className="rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900 print:hidden">
       <form onSubmit={preguntar} className="flex items-center gap-2">
-        <Sparkles className="h-4 w-4 shrink-0" style={{ color: accent }} />
+        <Sparkles className="h-4 w-4 shrink-0" style={tinta(accent)} />
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
           maxLength={500}
           placeholder={
             segmentBy
-              ? "Preguntale a tus datos (con el cruce activo): ¿qué grupo está más conforme?"
-              : "Preguntale a tus datos: ¿qué es lo que más se critica?"
+              ? t("sum.ask.cross")
+              : t("sum.ask.plain")
           }
           className="min-w-0 flex-1 bg-transparent text-sm outline-none"
         />
@@ -914,20 +920,20 @@ function AskCard({ surveyId, segmentBy, accent }: { surveyId: string; segmentBy:
           type="submit"
           disabled={busy || q.trim().length < 3}
           className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium text-white disabled:opacity-50"
-          style={{ backgroundColor: accent }}
+          style={{ backgroundColor: accent, color: readableForeground(accent) }}
         >
-          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />} Preguntar
+          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />} {t("sum.ask.go")}
         </button>
       </form>
       {err && <p className="mt-2 text-sm text-red-600">{err}</p>}
       {res && (
         <div className="mt-3 border-t border-neutral-100 pt-3 text-sm dark:border-neutral-800">
-          <p className={res.answerable ? "text-neutral-800 dark:text-neutral-100" : "text-neutral-500"}>{res.answer}</p>
+          <p className={res.answerable ? "text-neutral-800 dark:text-neutral-100" : "text-neutral-500 dark:text-neutral-400"}>{res.answer}</p>
           {res.figures.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-1.5">
               {res.figures.map((f, i) => (
                 <span key={i} className="rounded-md bg-neutral-100 px-2 py-0.5 text-xs dark:bg-neutral-800">
-                  <span className="text-neutral-500">{f.label}:</span>{" "}
+                  <span className="text-neutral-500 dark:text-neutral-400">{f.label}:</span>{" "}
                   <span className="font-semibold tabular-nums">{f.value}</span>
                 </span>
               ))}
@@ -938,8 +944,8 @@ function AskCard({ surveyId, segmentBy, accent }: { surveyId: string; segmentBy:
               <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" /> {c}
             </p>
           ))}
-          <p className="mt-2 text-[11px] text-neutral-400">
-            Las cifras salen de los datos calculados por Encuestum, no de la IA. Verificalas en los gráficos.
+          <p className="mt-2 text-[11px] text-neutral-500 dark:text-neutral-400">
+            {t("sum.ask.note")}
           </p>
         </div>
       )}

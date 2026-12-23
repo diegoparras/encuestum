@@ -45,7 +45,7 @@ export default function BudgetSection() {
   return (
     <Card>
       <CardHeader className="flex flex-row items-center gap-2">
-        <Gauge className="h-5 w-5 text-neutral-400 dark:text-neutral-500" />
+        <Gauge className="h-5 w-5 text-neutral-500 dark:text-neutral-400" />
         <CardTitle>{t("ai.budget.title")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -57,7 +57,7 @@ export default function BudgetSection() {
             <span className="font-semibold tabular-nums text-neutral-900 dark:text-neutral-100">
               USD {b.spent_usd.toFixed(2)}
               {b.budget_usd != null && (
-                <span className="font-normal text-neutral-400"> / {b.budget_usd.toFixed(2)}</span>
+                <span className="font-normal text-neutral-500 dark:text-neutral-400"> / {b.budget_usd.toFixed(2)}</span>
               )}
             </span>
           </div>
@@ -69,7 +69,7 @@ export default function BudgetSection() {
           {b.blocked ? (
             <p className="mt-2 text-xs font-medium text-red-600 dark:text-red-400">{t("ai.budget.blocked")}</p>
           ) : b.warn ? (
-            <p className="mt-2 text-xs font-medium text-amber-600 dark:text-amber-400">{t("ai.budget.warn")}</p>
+            <p className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-400">{t("ai.budget.warn")}</p>
           ) : null}
         </div>
         <form onSubmit={guardar} className="flex flex-col gap-3 sm:flex-row sm:items-end">
@@ -88,7 +88,7 @@ export default function BudgetSection() {
             {t("ai.budget.save")}
           </Button>
         </form>
-        <p className="text-xs text-neutral-400 dark:text-neutral-500">{t("ai.budget.hint")}</p>
+        <p className="text-xs text-neutral-500 dark:text-neutral-400">{t("ai.budget.hint")}</p>
       </CardContent>
     </Card>
   );

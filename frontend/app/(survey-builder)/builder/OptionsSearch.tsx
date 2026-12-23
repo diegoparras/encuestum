@@ -225,7 +225,7 @@ export function OptionsSearch({
       }}
       className="relative"
     >
-      <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400 dark:text-neutral-500" />
+      <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500 dark:text-neutral-400" />
       <input
         role="combobox"
         aria-expanded={!!busca}
@@ -260,7 +260,7 @@ export function OptionsSearch({
           type="button"
           onClick={() => setQ("")}
           aria-label={t("builder.find.clear")}
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
+          className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-neutral-500 dark:text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
         >
           <X className="h-3.5 w-3.5" />
         </button>

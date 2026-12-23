@@ -273,7 +273,7 @@ function LibraryDialog({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 dark:text-neutral-500 dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
+            className="rounded-md p-1 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
           >
             <X className="w-4 h-4" />
           </button>
@@ -281,7 +281,7 @@ function LibraryDialog({
 
         <div className="flex-1 overflow-y-auto p-5">
           {assets === null && (
-            <div className="grid place-items-center py-12 text-sm text-neutral-400 dark:text-neutral-500">
+            <div className="grid place-items-center py-12 text-sm text-neutral-500 dark:text-neutral-400">
               <span className="inline-flex items-center gap-2">
                 <Loader2 className="w-4 h-4 animate-spin" /> {t("builder.asset.loading")}
               </span>
@@ -295,7 +295,7 @@ function LibraryDialog({
           )}
 
           {assets !== null && !error && assets.length === 0 && (
-            <div className="grid place-items-center py-12 text-center text-sm text-neutral-400 dark:text-neutral-500">
+            <div className="grid place-items-center py-12 text-center text-sm text-neutral-500 dark:text-neutral-400">
               {t("builder.asset.emptyMsg", { kind: emptyLabel })}
             </div>
           )}
@@ -354,9 +354,9 @@ function LibraryDialog({
                     }`}
                   >
                     {kind === "video" ? (
-                      <Film className="w-4 h-4 shrink-0 text-neutral-400 dark:text-neutral-500" />
+                      <Film className="w-4 h-4 shrink-0 text-neutral-500 dark:text-neutral-400" />
                     ) : (
-                      <Music className="w-4 h-4 shrink-0 text-neutral-400 dark:text-neutral-500" />
+                      <Music className="w-4 h-4 shrink-0 text-neutral-500 dark:text-neutral-400" />
                     )}
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm text-neutral-700 dark:text-neutral-300">

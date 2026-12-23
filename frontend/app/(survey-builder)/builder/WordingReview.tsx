@@ -13,6 +13,8 @@ import { useI18n } from "@/lib/i18n";
 import { useDialogA11y } from "@/lib/useDialogA11y";
 import { surveyApi, type UsageInfo, type WordingReview as Review } from "../surveyApi";
 import type { BuilderQuestion } from "./model";
+import { tinta } from "@/lib/tinta";
+import { readableForeground } from "./model";
 
 export function WordingReviewDialog({
   surveyId,
@@ -72,12 +74,12 @@ export function WordingReviewDialog({
         className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-2xl bg-white shadow-2xl outline-none dark:bg-neutral-900"
       >
         <header className="flex items-center gap-2 border-b border-neutral-100 px-5 py-4 dark:border-neutral-800">
-          <SpellCheck2 className="h-5 w-5" style={{ color: accent }} />
+          <SpellCheck2 className="h-5 w-5" style={tinta(accent)} />
           <div className="min-w-0 flex-1">
             <h2 className="text-sm font-semibold dark:text-neutral-100">{t("builder.wording.title")}</h2>
-            <p className="text-xs text-neutral-400">{t("builder.wording.subtitle")}</p>
+            <p className="text-xs text-neutral-500 dark:text-neutral-400">{t("builder.wording.subtitle")}</p>
           </div>
-          <button onClick={onClose} aria-label={t("builder.wording.close")} className="text-neutral-400 hover:text-neutral-700">
+          <button onClick={onClose} aria-label={t("builder.wording.close")} className="text-neutral-500 dark:text-neutral-400 hover:text-neutral-700">
             <X className="h-5 w-5" />
           </button>
         </header>
@@ -85,11 +87,11 @@ export function WordingReviewDialog({
           {error ? (
             <p className="text-sm text-red-600">{error}</p>
           ) : rows === null ? (
-            <p className="flex items-center gap-2 text-sm text-neutral-400">
+            <p className="flex items-center gap-2 text-sm text-neutral-500 dark:text-neutral-400">
               <Loader2 className="h-4 w-4 animate-spin" />
             </p>
           ) : rows.length === 0 ? (
-            <p className="py-8 text-center text-sm text-neutral-500">{t("builder.wording.ok")}</p>
+            <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">{t("builder.wording.ok")}</p>
           ) : (
             rows.map((r) => {
               const q = porNombre.get(r.name);
@@ -104,7 +106,7 @@ export function WordingReviewDialog({
                         <span className="mr-1.5 rounded-full bg-amber-50 px-1.5 py-0.5 font-medium text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
                           {t(`builder.wording.kind.${i.kind}`)}
                         </span>
-                        {i.detail} <span className="text-neutral-400">→ {i.suggestion}</span>
+                        {i.detail} <span className="text-neutral-500 dark:text-neutral-400">→ {i.suggestion}</span>
                       </li>
                     ))}
                   </ul>
@@ -118,7 +120,7 @@ export function WordingReviewDialog({
                         }}
                         disabled={hecha}
                         className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-white disabled:opacity-60"
-                        style={{ backgroundColor: accent }}
+                        style={{ backgroundColor: accent, color: readableForeground(accent) }}
                       >
                         {hecha ? <><Check className="h-3 w-3" /> {t("builder.wording.applied")}</> : t("builder.wording.apply")}
                       </button>

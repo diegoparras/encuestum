@@ -50,7 +50,7 @@ export function LoadSpinner({ compact = false }: { compact?: boolean }) {
     <div
       className={`flex items-center justify-center ${compact ? "py-10" : "min-h-[50vh]"}`}
     >
-      <Loader2 className="h-6 w-6 animate-spin text-neutral-400 dark:text-neutral-500" />
+      <Loader2 className="h-6 w-6 animate-spin text-neutral-500 dark:text-neutral-400" />
     </div>
   );
 }

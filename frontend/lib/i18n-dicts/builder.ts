@@ -3,6 +3,7 @@ import type { Lang } from "../i18n";
 // Diccionario de área: builder (el editor visual de encuestas).
 export const dict: Record<Lang, Record<string, string>> = {
   en: {
+    "builder.props.advancedCondition": "This condition was written outside the editor and is kept as is. To change it, use the survey's JSON; to remove it, turn off the switch.",
     "builder.find.placeholder": "Find an option…",
     "builder.find.clear": "Clear search",
     "builder.find.empty": "No option matches “{q}”.",
@@ -882,6 +883,7 @@ export const dict: Record<Lang, Record<string, string>> = {
     "builder.page.status.closed": "Closed",
   },
   es: {
+    "builder.props.advancedCondition": "Esta condición se escribió fuera del editor y se conserva tal cual. Para cambiarla usá el JSON de la encuesta; para quitarla, apagá el interruptor.",
     "builder.find.placeholder": "Buscar una opción…",
     "builder.find.clear": "Borrar la búsqueda",
     "builder.find.empty": "No hay ninguna opción con “{q}”.",
@@ -1730,6 +1732,7 @@ export const dict: Record<Lang, Record<string, string>> = {
     "builder.page.status.closed": "Cerrada",
   },
   fr: {
+    "builder.props.advancedCondition": "Cette condition a été écrite hors de l'éditeur et reste telle quelle. Pour la modifier, utilisez le JSON de l'enquête ; pour la retirer, désactivez l'interrupteur.",
     "builder.find.placeholder": "Chercher une option…",
     "builder.find.clear": "Effacer la recherche",
     "builder.find.empty": "Aucune option ne correspond à « {q} ».",
@@ -2578,6 +2581,7 @@ export const dict: Record<Lang, Record<string, string>> = {
     "builder.page.status.closed": "Fermée",
   },
   pt: {
+    "builder.props.advancedCondition": "Esta condição foi escrita fora do editor e é mantida como está. Para mudá-la, use o JSON da pesquisa; para tirá-la, desligue o interruptor.",
     "builder.find.placeholder": "Buscar uma opção…",
     "builder.find.clear": "Limpar a busca",
     "builder.find.empty": "Nenhuma opção com “{q}”.",
@@ -3426,6 +3430,7 @@ export const dict: Record<Lang, Record<string, string>> = {
     "builder.page.status.closed": "Fechada",
   },
   it: {
+    "builder.props.advancedCondition": "Questa condizione è stata scritta fuori dall'editor e resta com'è. Per cambiarla usa il JSON del sondaggio; per toglierla, spegni l'interruttore.",
     "builder.find.placeholder": "Cerca un'opzione…",
     "builder.find.clear": "Cancella la ricerca",
     "builder.find.empty": "Nessuna opzione per “{q}”.",
@@ -4274,6 +4279,7 @@ export const dict: Record<Lang, Record<string, string>> = {
     "builder.page.status.closed": "Chiuso",
   },
   zh: {
+    "builder.props.advancedCondition": "此条件是在编辑器外编写的，会原样保留。要修改请使用问卷的 JSON；要移除请关闭开关。",
     "builder.find.placeholder": "搜索选项…",
     "builder.find.clear": "清除搜索",
     "builder.find.empty": "没有与“{q}”匹配的选项。",
@@ -5122,6 +5128,7 @@ export const dict: Record<Lang, Record<string, string>> = {
     "builder.page.status.closed": "已关闭",
   },
   ja: {
+    "builder.props.advancedCondition": "この条件はエディターの外で書かれたもので、そのまま保持されます。変更はアンケートのJSONで、削除はスイッチをオフにして行います。",
     "builder.find.placeholder": "設定を検索…",
     "builder.find.clear": "検索をクリア",
     "builder.find.empty": "「{q}」に一致する設定はありません。",

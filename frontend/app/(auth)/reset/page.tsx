@@ -69,7 +69,7 @@ function ResetForm() {
             <p className="mt-6 text-center text-sm text-neutral-500 dark:text-neutral-400">
               <Link
                 href="/login"
-                className="font-medium text-primary hover:underline"
+                className="font-medium text-[#5d7109] dark:text-primary hover:underline"
               >
                 {t("auth.goToLogin")}
               </Link>
@@ -134,7 +134,7 @@ function ResetForm() {
             <p className="mt-6 text-center text-sm text-neutral-500 dark:text-neutral-400">
               <Link
                 href="/login"
-                className="font-medium text-primary hover:underline"
+                className="font-medium text-[#5d7109] dark:text-primary hover:underline"
               >
                 {t("auth.backToLogin")}
               </Link>

@@ -35,6 +35,7 @@ import {
   readableForeground,
 } from "./model";
 import { useI18n } from "@/lib/i18n";
+import { tinta } from "@/lib/tinta";
 
 const ICON: Record<QuestionType, React.ComponentType<{ className?: string }>> = {
   text: Type,
@@ -156,7 +157,7 @@ export function SortableQuestion({
             {branchCount > 0 && (
               <span
                 className="shrink-0 inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold"
-                style={{ backgroundColor: `${accent}18`, color: accent }}
+                style={{ backgroundColor: `${accent}18`, ...tinta(accent) }}
                 title={t(branchCount > 1 ? "builder.item.jumpsPlural" : "builder.item.jumps", { n: branchCount })}
               >
                 <GitBranch className="w-3 h-3" />
@@ -164,7 +165,7 @@ export function SortableQuestion({
               </span>
             )}
           </div>
-          <div className="text-[11px] text-neutral-400 dark:text-neutral-500">
+          <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
             {t(`builder.qtype.${question.type}`)}
             {question.isRequired ? ` · ${t("builder.item.required")}` : ""}
           </div>
@@ -178,7 +179,7 @@ export function SortableQuestion({
             e.stopPropagation();
             onDuplicate();
           }}
-          className="p-1.5 text-neutral-400 dark:text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300"
+          className="p-1.5 text-neutral-500 dark:text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-300"
           aria-label={t("builder.item.duplicate")}
           title={t("builder.item.duplicate")}
         >
@@ -190,7 +191,7 @@ export function SortableQuestion({
             e.stopPropagation();
             onDelete();
           }}
-          className="p-1.5 text-neutral-400 dark:text-neutral-500 hover:text-red-600"
+          className="p-1.5 text-neutral-500 dark:text-neutral-400 hover:text-red-600"
           aria-label={t("builder.item.delete")}
           title={t("builder.item.delete")}
         >

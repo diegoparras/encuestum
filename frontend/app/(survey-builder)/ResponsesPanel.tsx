@@ -27,6 +27,9 @@ import { ActivityLog, ResponseHistoryPanel } from "./Trazabilidad";
 import { IntegrityFlags } from "./Examenes";
 import { ConfirmarBorrado } from "./ConfirmarBorrado";
 import { useDialogA11y } from "@/lib/useDialogA11y";
+import { useI18n } from "@/lib/i18n";
+import { plural, useFormato } from "@/lib/formato";
+import { tinta } from "@/lib/tinta";
 
 /**
  * Tabla de respuestas: una fila por persona, una columna por pregunta.
@@ -44,6 +47,8 @@ interface Column {
   title: string;
   type: string;
   width: number;
+  /** Valor guardado → texto visible, si difieren (encuestas hechas por fuera). */
+  textos?: Map<string, string>;
 }
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -63,10 +68,19 @@ const WIDTHS: Record<string, number> = {
   comment: 280,
 };
 const DEFAULT_WIDTH = 200;
-const META_WIDTHS = { fecha: 150, nombre: 170, email: 220 };
+const META_WIDTHS = { fecha: 178, nombre: 170, email: 220 };
 
 /** Preguntas que sirven de slicer: categóricas de pocos valores. */
 const SLICEABLE = new Set(["radiogroup", "dropdown", "boolean", "imagepicker"]);
+
+function textosDe(el: any): Map<string, string> | undefined {
+  const m = new Map<string, string>();
+  for (const c of Array.isArray(el?.choices) ? el.choices : []) {
+    const texto = typeof c?.text === "object" ? c.text?.default : c?.text;
+    if (c?.value != null && texto && String(c.value) !== texto) m.set(String(c.value), texto);
+  }
+  return m.size ? m : undefined;
+}
 
 function buildColumns(schema: any, responses: ResponseItem[]): Column[] {
   const cols: Column[] = [];
@@ -83,6 +97,7 @@ function buildColumns(schema: any, responses: ResponseItem[]): Column[] {
         title: el?.title || name,
         type: el?.type || "text",
         width: WIDTHS[el?.type] ?? DEFAULT_WIDTH,
+        textos: textosDe(el),
       });
     }
   }
@@ -109,15 +124,19 @@ function identityCols(cols: Column[]): { nameCol?: string; emailCol?: string } {
   return { nameCol, emailCol };
 }
 
-function cellText(value: any): string {
+function cellText(value: any, t: (k: string) => string, textos?: Map<string, string>): string {
   if (value === undefined || value === null || value === "") return "—";
   // Las preguntas Sí/No llegan como booleano: "true"/"false" no se lee.
-  if (typeof value === "boolean") return value ? "Sí" : "No";
+  if (typeof value === "boolean") return value ? t("common.yes") : t("common.no");
   // Firma: imagen en base64; en una celda de texto va una marca.
-  if (typeof value === "string" && value.startsWith("data:image/")) return "✍ Firmado";
-  if (Array.isArray(value)) return value.join(", ");
-  if (typeof value === "object") return JSON.stringify(value);
-  return String(value);
+  if (typeof value === "string" && value.startsWith("data:image/")) return t("resp.signed");
+  if (Array.isArray(value)) return value.map((v) => textos?.get(String(v)) ?? v).join(", ");
+  // Matriz: «fila: columna», no el JSON.
+  if (typeof value === "object")
+    return Object.entries(value)
+      .map(([k, v]) => `${k}: ${v !== null && typeof v === "object" ? JSON.stringify(v) : v}`)
+      .join(" · ");
+  return textos?.get(String(value)) ?? String(value);
 }
 
 /** Preferencias por encuesta (columnas ocultas / fijadas). */
@@ -165,10 +184,10 @@ const ACTIONS_W = 108;
 type Vista = "counted" | "all" | "excluded" | "test";
 
 const VISTAS: { key: Vista; label: string }[] = [
-  { key: "counted", label: "En resultados" },
-  { key: "excluded", label: "Excluidas" },
-  { key: "test", label: "De prueba" },
-  { key: "all", label: "Todas" },
+  { key: "counted", label: "resp.v.counted" },
+  { key: "excluded", label: "resp.v.excluded" },
+  { key: "test", label: "resp.v.test" },
+  { key: "all", label: "resp.v.all" },
 ];
 
 export function ResponsesPanel({
@@ -187,6 +206,8 @@ export function ResponsesPanel({
   canDelete?: boolean;
   onReload?: () => void;
 }) {
+  const { t } = useI18n();
+  const { fechaHora } = useFormato();
   const [query, setQuery] = useState("");
   const [fullscreen, setFullscreen] = useState(false);
   const [openIdx, setOpenIdx] = useState<number | null>(null);
@@ -202,13 +223,14 @@ export function ResponsesPanel({
   const { hidden, setHidden, pinned, setPinned } = usePrefs(surveyId);
 
   const allColumns = useMemo(() => buildColumns(schema, responses), [schema, responses]);
+  const textosPorCol = useMemo(() => new Map(allColumns.map((c) => [c.name, c.textos])), [allColumns]);
   const { nameCol, emailCol } = useMemo(() => identityCols(allColumns), [allColumns]);
 
   const identityOf = useCallback(
     (r: ResponseItem) => {
       const a = r.answers || {};
-      const name = nameCol ? cellText(a[nameCol]) : "—";
-      let email = emailCol ? cellText(a[emailCol]) : "—";
+      const name = nameCol ? cellText(a[nameCol], t) : "—";
+      let email = emailCol ? cellText(a[emailCol], t) : "—";
       if (email === "—") {
         const hit = Object.values(a).find(
           (v) => typeof v === "string" && EMAIL_RE.test(v.trim())
@@ -217,7 +239,7 @@ export function ResponsesPanel({
       }
       return { name, email };
     },
-    [nameCol, emailCol]
+    [nameCol, emailCol, t]
   );
 
   // Nombre y Email como columnas propias; se ocultan solas si están vacías en
@@ -233,24 +255,24 @@ export function ResponsesPanel({
 
   // Columnas de la tabla: meta (fecha/nombre/email) + preguntas.
   const columns = useMemo<Column[]>(() => {
-    const meta: Column[] = [{ name: "__date", title: "Fecha", type: "__meta", width: META_WIDTHS.fecha }];
-    if (hasName) meta.push({ name: "__name", title: "Nombre", type: "__meta", width: META_WIDTHS.nombre });
-    if (hasEmail) meta.push({ name: "__email", title: "Email", type: "__meta", width: META_WIDTHS.email });
+    const meta: Column[] = [{ name: "__date", title: t("resp.date"), type: "__meta", width: META_WIDTHS.fecha }];
+    if (hasName) meta.push({ name: "__name", title: t("gb.name"), type: "__meta", width: META_WIDTHS.nombre });
+    if (hasEmail) meta.push({ name: "__email", title: t("gb.email"), type: "__meta", width: META_WIDTHS.email });
     // Las preguntas que ya se muestran como identidad no se repiten.
     const qs = allColumns.filter(
       (c) => !(hasName && c.name === nameCol) && !(hasEmail && c.name === emailCol)
     );
     return [...meta, ...qs];
-  }, [allColumns, hasName, hasEmail, nameCol, emailCol]);
+  }, [allColumns, hasName, hasEmail, nameCol, emailCol, t]);
 
   const valueOf = useCallback(
     (r: ResponseItem, col: Column): string => {
-      if (col.name === "__date") return new Date(r.submitted_at).toLocaleString();
+      if (col.name === "__date") return fechaHora(r.submitted_at);
       if (col.name === "__name") return identityOf(r).name;
       if (col.name === "__email") return identityOf(r).email;
-      return cellText(r.answers?.[col.name]);
+      return cellText(r.answers?.[col.name], t, col.textos);
     },
-    [identityOf]
+    [identityOf, fechaHora, t]
   );
 
   // Slicers: una tarjeta por pregunta categórica, con el conteo de cada valor.
@@ -260,14 +282,14 @@ export function ResponsesPanel({
       .map((c) => {
         const counts = new Map<string, number>();
         for (const r of responses) {
-          const v = cellText(r.answers?.[c.name]);
+          const v = cellText(r.answers?.[c.name], t, c.textos);
           if (v === "—") continue;
           counts.set(v, (counts.get(v) ?? 0) + 1);
         }
         return { col: c, values: [...counts.entries()].sort((a, b) => b[1] - a[1]) };
       })
       .filter((s) => s.values.length > 0);
-  }, [allColumns, responses, nameCol, emailCol]);
+  }, [allColumns, responses, nameCol, emailCol, t]);
 
   const activeSlices = useMemo(
     () => Object.entries(slice).filter(([, vs]) => vs.length > 0),
@@ -294,16 +316,16 @@ export function ResponsesPanel({
       if (vista === "test" && !r.is_test) return false;
       // Varios valores en el mismo slicer suman (OR); entre slicers se cruzan (AND).
       for (const [name, vs] of activeSlices) {
-        if (!vs.includes(cellText(r.answers?.[name]))) return false;
+        if (!vs.includes(cellText(r.answers?.[name], t, textosPorCol.get(name)))) return false;
       }
       if (!q) return true;
       const { name, email } = identityOf(r);
       if (name.toLowerCase().includes(q) || email.toLowerCase().includes(q)) return true;
-      return Object.values(r.answers || {}).some((v) =>
-        cellText(v).toLowerCase().includes(q)
+      return Object.entries(r.answers || {}).some(([k, v]) =>
+        cellText(v, t, textosPorCol.get(k)).toLowerCase().includes(q)
       );
     });
-  }, [responses, query, activeSlices, identityOf, vista]);
+  }, [responses, query, activeSlices, identityOf, vista, t, textosPorCol]);
 
   // La selección no debe arrastrar filas que dejaron de estar a la vista.
   const visibleIds = useMemo(() => new Set(rows.map((r) => r.id)), [rows]);
@@ -345,22 +367,12 @@ export function ResponsesPanel({
     setWorking(true);
     try {
       const res = await surveyApi.bulkResponses(surveyId, ids, action);
-      // En singular y en plural: con acciones de a una fila el aviso quedaba
-      // diciendo "1 respuesta excluidas".
-      const una = res.affected === 1;
-      const etiquetas: Record<string, string> = {
-        exclude: una ? "excluida de los resultados" : "excluidas de los resultados",
-        include: una ? "devuelta a los resultados" : "devueltas a los resultados",
-        test: una ? "marcada como prueba" : "marcadas como prueba",
-        untest: una ? "desmarcada" : "desmarcadas",
-        delete: una ? "borrada" : "borradas",
-      };
-      toast.success(`${res.affected} ${una ? "respuesta" : "respuestas"} ${etiquetas[action]}.`);
+      toast.success(plural(t, `resp.done.${action}`, res.affected));
       setSelected(new Set());
       setPorBorrar(null);
       onReload?.();
     } catch (e: any) {
-      toast.error(e?.message || "No se pudo completar la acción.");
+      toast.error(e?.message || t("common.actionError"));
     } finally {
       setWorking(false);
     }
@@ -484,7 +496,7 @@ export function ResponsesPanel({
                 type="checkbox"
                 checked={allChecked}
                 onChange={toggleAll}
-                aria-label="Seleccionar todas las visibles"
+                aria-label={t("resp.selectAll")}
                 className="h-3.5 w-3.5 align-middle"
               />
             </th>
@@ -502,7 +514,7 @@ export function ResponsesPanel({
                 }}
               >
                 {pinned.includes(c.name) && (
-                  <Pin className="mr-1 inline h-3 w-3 shrink-0" style={{ color: accent }} />
+                  <Pin className="mr-1 inline h-3 w-3 shrink-0" style={tinta(accent)} />
                 )}
                 {c.title}
               </th>
@@ -511,7 +523,7 @@ export function ResponsesPanel({
               className="border-b border-l border-neutral-200 bg-neutral-50 px-3 py-2 text-right font-medium text-neutral-500 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-400"
               style={{ width: ACTIONS_W, position: "sticky", top: 0, right: 0, zIndex: 35 }}
             >
-              Acciones
+              {t("resp.actions")}
             </th>
           </tr>
         </thead>
@@ -523,7 +535,7 @@ export function ResponsesPanel({
               <tr
                 key={r.id}
                 onClick={() => setOpenIdx(i)}
-                title="Ver la ficha de esta persona"
+                title={t("resp.openCard")}
                 // Bandas de dos colores + realce al pasar por encima. Los colores
                 // deben ser OPACOS: las celdas fijas heredan este fondo y, con
                 // transparencia, el contenido que se desplaza se ve por debajo.
@@ -550,7 +562,7 @@ export function ResponsesPanel({
                     type="checkbox"
                     checked={marcada}
                     onChange={() => toggleRow(r.id)}
-                    aria-label="Seleccionar esta respuesta"
+                    aria-label={t("resp.select")}
                     className="h-3.5 w-3.5 align-middle"
                   />
                 </td>
@@ -560,7 +572,7 @@ export function ResponsesPanel({
                     title={valueOf(r, c)}
                     className={`truncate border-b border-neutral-100 px-3 py-2 dark:border-neutral-800/70 ${
                       fuera
-                        ? "text-neutral-400 line-through decoration-neutral-300 dark:text-neutral-500"
+                        ? "text-neutral-500 line-through decoration-neutral-300 dark:text-neutral-400"
                         : "text-neutral-700 dark:text-neutral-300"
                     }`}
                     style={{ width: c.width, ...stickyStyle(c, false) }}
@@ -575,7 +587,7 @@ export function ResponsesPanel({
                         }}
                       >
                         {r.is_test ? <FlaskConical className="h-2.5 w-2.5" /> : <EyeOff className="h-2.5 w-2.5" />}
-                        {r.is_test ? "prueba" : "excluida"}
+                        {r.is_test ? t("resp.tagTest") : t("resp.tagExcluded")}
                       </span>
                     )}
                     {valueOf(r, c)}
@@ -597,14 +609,14 @@ export function ResponsesPanel({
                       queda sin acciones. */}
                   <div className="flex items-center justify-end gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100">
                     <AccionFila
-                      titulo={r.excluded ? "Volver a incluirla" : "Excluir de los resultados"}
+                      titulo={r.excluded ? t("resp.includeOne") : t("resp.excludeOne")}
                       onClick={() => aplicar(r.excluded ? "include" : "exclude", [r.id])}
                       disabled={working}
                     >
                       {r.excluded ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
                     </AccionFila>
                     <AccionFila
-                      titulo={r.is_test ? "Desmarcar como prueba" : "Marcar como prueba"}
+                      titulo={r.is_test ? t("resp.untestOne") : t("resp.testOne")}
                       onClick={() => aplicar(r.is_test ? "untest" : "test", [r.id])}
                       disabled={working}
                       activo={r.is_test}
@@ -613,7 +625,7 @@ export function ResponsesPanel({
                     </AccionFila>
                     {canDelete && (
                       <AccionFila
-                        titulo="Borrar para siempre"
+                        titulo={t("del.forever")}
                         onClick={() => aplicar("delete", [r.id])}
                         disabled={working}
                         peligro
@@ -635,19 +647,19 @@ export function ResponsesPanel({
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[180px] flex-1 sm:max-w-xs">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-400" />
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-500 dark:text-neutral-400" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar en las respuestas…"
-            aria-label="Buscar en las respuestas"
+            placeholder={t("resp.search")}
+            aria-label={t("resp.search")}
             className="w-full rounded-lg border border-neutral-200 bg-white py-1.5 pl-8 pr-7 text-sm outline-none placeholder:text-neutral-400 focus:border-neutral-400 dark:border-neutral-800 dark:bg-neutral-900 dark:focus:border-neutral-600"
           />
           {query && (
             <button
               onClick={() => setQuery("")}
-              aria-label="Limpiar búsqueda"
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
+              aria-label={t("common.clearSearch")}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-500 dark:text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -660,11 +672,11 @@ export function ResponsesPanel({
             className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium"
             style={
               showSlicers || activeSlices.length
-                ? { borderColor: accent, color: accent, backgroundColor: `${accent}12` }
+                ? { borderColor: accent, backgroundColor: `${accent}12`, ...tinta(accent) }
                 : undefined
             }
           >
-            <Filter className="h-4 w-4" /> Slicers
+            <Filter className="h-4 w-4" /> {t("resp.filters")}
             {activeSlices.length > 0 && (
               <span className="tabular-nums">{activeSlices.length}</span>
             )}
@@ -676,11 +688,11 @@ export function ResponsesPanel({
             onClick={() => setShowCols((v) => !v)}
             className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 dark:border-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-800"
           >
-            <Columns3 className="h-4 w-4" /> Columnas
-            <span className="tabular-nums text-neutral-400">
+            <Columns3 className="h-4 w-4" /> {t("resp.columns")}
+            <span className="tabular-nums text-neutral-500 dark:text-neutral-400">
               {visible.length}/{columns.length}
             </span>
-            <ChevronDown className="h-3 w-3 text-neutral-400" />
+            <ChevronDown className="h-3 w-3 text-neutral-500 dark:text-neutral-400" />
           </button>
           {showCols && (
             <>
@@ -688,8 +700,8 @@ export function ResponsesPanel({
               <div className="fixed inset-0 z-40" onClick={() => setShowCols(false)} />
               <div className="absolute right-0 z-50 mt-1.5 max-h-80 w-72 overflow-y-auto rounded-lg border border-neutral-200 bg-white p-1.5 shadow-lg dark:border-neutral-700 dark:bg-neutral-900">
                 <div className="flex items-center justify-between px-2 pb-1.5 pt-1">
-                  <span className="text-[11px] text-neutral-400">Mostrar</span>
-                  <span className="text-[11px] text-neutral-400">Fijar</span>
+                  <span className="text-[11px] text-neutral-500 dark:text-neutral-400">{t("resp.show")}</span>
+                  <span className="text-[11px] text-neutral-500 dark:text-neutral-400">{t("resp.pin")}</span>
                 </div>
                 {columns.map((c) => {
                   const isHidden = hidden.includes(c.name);
@@ -700,12 +712,12 @@ export function ResponsesPanel({
                         type="checkbox"
                         checked={!isHidden}
                         onChange={() => toggleHidden(c.name)}
-                        aria-label={`Mostrar ${c.title}`}
+                        aria-label={t("resp.showCol", { x: c.title })}
                         className="h-3.5 w-3.5 shrink-0"
                       />
                       <span
                         className={`min-w-0 flex-1 truncate text-sm ${
-                          isHidden ? "text-neutral-400" : "text-neutral-700 dark:text-neutral-300"
+                          isHidden ? "text-neutral-500 dark:text-neutral-400" : "text-neutral-700 dark:text-neutral-300"
                         }`}
                         title={c.title}
                       >
@@ -714,12 +726,12 @@ export function ResponsesPanel({
                       <button
                         onClick={() => togglePinned(c.name)}
                         disabled={isHidden}
-                        aria-label={`Fijar ${c.title}`}
+                        aria-label={t("resp.pinCol", { x: c.title })}
                         aria-pressed={isPinned}
                         className="grid h-6 w-7 shrink-0 place-items-center rounded-md border disabled:opacity-30"
                         style={
                           isPinned
-                            ? { borderColor: accent, color: accent, backgroundColor: `${accent}12` }
+                            ? { borderColor: accent, backgroundColor: `${accent}12`, ...tinta(accent) }
                             : { borderColor: "transparent", color: "#a3a3a3" }
                         }
                       >
@@ -746,26 +758,26 @@ export function ResponsesPanel({
                     ? "bg-white text-neutral-900 shadow-sm dark:bg-neutral-900 dark:text-neutral-100"
                     : "text-neutral-500 hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-200"
                 }`}
-                style={active ? { color: accent } : undefined}
+                style={active ? tinta(accent) : undefined}
               >
-                {v.label}
-                <span className="ml-1 tabular-nums text-neutral-400">{conteos[v.key]}</span>
+                {t(v.label)}
+                <span className="ml-1 tabular-nums text-neutral-500 dark:text-neutral-400">{conteos[v.key]}</span>
               </button>
             );
           })}
         </div>
 
-        <span className="text-xs text-neutral-400">
-          {rows.length} de {responses.length}
+        <span className="text-xs text-neutral-500 dark:text-neutral-400">
+          {t("resp.nOf", { a: rows.length, b: responses.length })}
         </span>
 
         {canDelete && (
           <button
             onClick={() => setShowLog(true)}
-            title="Ver quién hizo qué: ediciones, exportaciones, exclusiones y borrados"
+            title={t("resp.activityTip")}
             className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 px-2.5 py-1.5 text-xs font-medium text-neutral-600 hover:bg-neutral-50 dark:border-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-800"
           >
-            <History className="h-4 w-4" /> Actividad
+            <History className="h-4 w-4" /> {t("resp.activity")}
           </button>
         )}
 
@@ -774,7 +786,7 @@ export function ResponsesPanel({
             onClick={clearFilters}
             className="text-xs font-medium text-neutral-500 underline hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-200"
           >
-            Limpiar filtros
+            {t("resp.clearFilters")}
           </button>
         )}
 
@@ -784,11 +796,11 @@ export function ResponsesPanel({
         >
           {fullscreen ? (
             <>
-              <Minimize2 className="h-4 w-4" /> Salir de pantalla completa
+              <Minimize2 className="h-4 w-4" /> {t("resp.exitFull")}
             </>
           ) : (
             <>
-              <Maximize2 className="h-4 w-4" /> Pantalla completa
+              <Maximize2 className="h-4 w-4" /> {t("resp.full")}
             </>
           )}
         </button>
@@ -815,12 +827,12 @@ export function ResponsesPanel({
                       className="inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-xs"
                       style={
                         on
-                          ? { borderColor: accent, color: accent, backgroundColor: `${accent}18` }
+                          ? { borderColor: accent, backgroundColor: `${accent}18`, ...tinta(accent) }
                           : { borderColor: "#d4d4d4" }
                       }
                     >
                       <span className="truncate">{v}</span>
-                      <span className="tabular-nums text-neutral-400">{n}</span>
+                      <span className="tabular-nums text-neutral-500 dark:text-neutral-400">{n}</span>
                     </button>
                   );
                 })}
@@ -836,36 +848,36 @@ export function ResponsesPanel({
           className="flex flex-wrap items-center gap-2 rounded-lg border p-2"
           style={{ borderColor: accent, backgroundColor: `${accent}0f` }}
         >
-          <span className="px-1 text-xs font-medium" style={{ color: accent }}>
-            {selectedVisible.length} {selectedVisible.length === 1 ? "seleccionada" : "seleccionadas"}
+          <span className="px-1 text-xs font-medium" style={tinta(accent)}>
+            {plural(t, "resp.selected", selectedVisible.length)}
           </span>
           <button
             onClick={() => aplicar("exclude")}
             disabled={working}
             className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-2.5 py-1 text-xs font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
           >
-            <EyeOff className="h-3.5 w-3.5" /> Excluir
+            <EyeOff className="h-3.5 w-3.5" /> {t("resp.exclude")}
           </button>
           <button
             onClick={() => aplicar("include")}
             disabled={working}
             className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-2.5 py-1 text-xs font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
           >
-            <Eye className="h-3.5 w-3.5" /> Incluir
+            <Eye className="h-3.5 w-3.5" /> {t("resp.include")}
           </button>
           <button
             onClick={() => aplicar("test")}
             disabled={working}
             className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-2.5 py-1 text-xs font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
           >
-            <FlaskConical className="h-3.5 w-3.5" /> Marcar prueba
+            <FlaskConical className="h-3.5 w-3.5" /> {t("resp.markTest")}
           </button>
           <button
             onClick={() => aplicar("untest")}
             disabled={working}
             className="rounded-lg border border-neutral-300 bg-white px-2.5 py-1 text-xs font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
           >
-            Desmarcar
+            {t("resp.unmark")}
           </button>
 
           {canDelete && (
@@ -875,14 +887,14 @@ export function ResponsesPanel({
               className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-red-300 bg-white px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-900 dark:bg-neutral-900 dark:text-red-400"
             >
               {working ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
-              Borrar
+              {t("resp.delete")}
             </button>
           )}
           <button
             onClick={() => setSelected(new Set())}
             className={`text-xs font-medium text-neutral-500 underline hover:text-neutral-800 dark:text-neutral-400 ${canDelete ? "" : "ml-auto"}`}
           >
-            Limpiar selección
+            {t("resp.clearSel")}
           </button>
         </div>
       )}
@@ -890,7 +902,7 @@ export function ResponsesPanel({
       {tooMuchPinned && (
         <div className="flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
           <AlertTriangle className="h-4 w-4 shrink-0" />
-          Fijaste casi todo el ancho: queda poco espacio para desplazarte.
+          {t("resp.tooPinned")}
         </div>
       )}
     </div>
@@ -976,10 +988,10 @@ function AccionFila({
       aria-label={titulo}
       className={`rounded-md p-1.5 transition-colors disabled:opacity-40 ${
         peligro
-          ? "text-neutral-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+          ? "text-neutral-500 dark:text-neutral-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"
           : activo
             ? "text-indigo-600 hover:bg-neutral-200 dark:text-indigo-400 dark:hover:bg-neutral-700"
-            : "text-neutral-400 hover:bg-neutral-200 hover:text-neutral-700 dark:hover:bg-neutral-700 dark:hover:text-neutral-200"
+            : "text-neutral-500 dark:text-neutral-400 hover:bg-neutral-200 hover:text-neutral-700 dark:hover:bg-neutral-700 dark:hover:text-neutral-200"
       }`}
     >
       {children}
@@ -1011,6 +1023,8 @@ function RespondentCard({
   onPrev: () => void;
   onNext: () => void;
 }) {
+  const { t } = useI18n();
+  const { fechaHora, numero } = useFormato();
   const byQuestion: Record<string, any> = {};
   for (const q of (response.grade as any)?.questions ?? []) {
     if (q?.name) byQuestion[q.name] = q;
@@ -1034,32 +1048,32 @@ function RespondentCard({
         <header className="flex items-start gap-3 border-b border-neutral-100 px-5 py-4 dark:border-neutral-800">
           <div
             className="grid h-10 w-10 shrink-0 place-items-center rounded-full"
-            style={{ backgroundColor: `${accent}1a`, color: accent }}
+            style={{ backgroundColor: `${accent}1a`, ...tinta(accent) }}
           >
             <User className="h-5 w-5" />
           </div>
           <div className="min-w-0 flex-1">
             <h2 className="truncate font-semibold text-neutral-900 dark:text-neutral-100">
-              {identity.name !== "—" ? identity.name : "Anónimo"}
+              {identity.name !== "—" ? identity.name : t("resp.anon")}
             </h2>
-            <p className="truncate text-xs text-neutral-400">
+            <p className="truncate text-xs text-neutral-500 dark:text-neutral-400">
               {identity.email !== "—" ? `${identity.email} · ` : ""}
-              {new Date(response.submitted_at).toLocaleString()}
+              {fechaHora(response.submitted_at)}
             </p>
           </div>
           {response.max_score != null && Number(response.max_score) > 0 && (
             <span
               className="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold"
-              style={{ backgroundColor: `${accent}1a`, color: accent }}
+              style={{ backgroundColor: `${accent}1a`, ...tinta(accent) }}
             >
               {response.score} / {response.max_score}
-              {percent != null ? ` · ${percent}%` : ""}
+              {percent != null ? ` · ${numero(percent)}%` : ""}
             </span>
           )}
           <button
             onClick={onClose}
-            aria-label="Cerrar"
-            className="shrink-0 rounded-md p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-neutral-800"
+            aria-label={t("common.close")}
+            className="shrink-0 rounded-md p-1 text-neutral-500 dark:text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-neutral-800"
           >
             <X className="h-4 w-4" />
           </button>
@@ -1070,7 +1084,7 @@ function RespondentCard({
             const g = byQuestion[c.name];
             return (
               <div key={c.name}>
-                <p className="text-xs font-medium uppercase tracking-wide text-neutral-400">
+                <p className="text-xs font-medium uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
                   {c.title}
                 </p>
                 {typeof response.answers?.[c.name] === "string" &&
@@ -1078,17 +1092,17 @@ function RespondentCard({
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={response.answers[c.name]}
-                    alt="Firma"
+                    alt={t("resp.signature")}
                     className="mt-1 max-h-32 rounded border border-neutral-200 bg-white dark:border-neutral-700"
                   />
                 ) : (
                   <p className="mt-1 whitespace-pre-wrap text-sm text-neutral-800 dark:text-neutral-200">
-                    {cellText(response.answers?.[c.name])}
+                    {cellText(response.answers?.[c.name], t, c.textos)}
                   </p>
                 )}
                 {g && (
-                  <p className="mt-1 text-xs text-neutral-400">
-                    {g.awarded} / {g.points} pts
+                  <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+                    {g.awarded} / {g.points} {t("resp.pts")}
                     {g.feedback ? ` · ${g.feedback}` : ""}
                   </p>
                 )}
@@ -1105,17 +1119,17 @@ function RespondentCard({
             disabled={index === 0}
             className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 px-3 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 dark:border-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-800"
           >
-            <ChevronLeft className="h-4 w-4" /> Anterior
+            <ChevronLeft className="h-4 w-4" /> {t("resp.prev")}
           </button>
-          <span className="text-xs text-neutral-400">
-            {index + 1} de {total}
+          <span className="text-xs text-neutral-500 dark:text-neutral-400">
+            {t("resp.nOf", { a: index + 1, b: total })}
           </span>
           <button
             onClick={onNext}
             disabled={index >= total - 1}
             className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 px-3 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 dark:border-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-800"
           >
-            Siguiente <ChevronRight className="h-4 w-4" />
+            {t("resp.next")} <ChevronRight className="h-4 w-4" />
           </button>
         </footer>
       </div>

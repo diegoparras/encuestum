@@ -140,13 +140,13 @@ function AppMenu({ me }: { me: Me }) {
             <p className="truncate text-sm font-medium text-neutral-900 dark:text-neutral-100">
               {me.user.name?.trim() || t("menu.noName")}
             </p>
-            <p className="truncate text-xs text-neutral-400">{me.user.email}</p>
+            <p className="truncate text-xs text-neutral-500 dark:text-neutral-400">{me.user.email}</p>
           </div>
 
           {/* Organización (si hay más de una) */}
           {me.orgs.length > 1 ? (
             <div className="px-3 pb-2 pt-1">
-              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-neutral-400">
+              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
                 {t("menu.org")}
               </label>
               <select
@@ -162,7 +162,7 @@ function AppMenu({ me }: { me: Me }) {
               </select>
             </div>
           ) : (
-            <div className="px-3 pb-2 text-xs text-neutral-400">
+            <div className="px-3 pb-2 text-xs text-neutral-500 dark:text-neutral-400">
               <Building2 className="mr-1 inline h-3.5 w-3.5" />
               {activeOrg?.name}
             </div>
@@ -291,12 +291,12 @@ function AboutModal({ onClose }: { onClose: () => void }) {
           <EncuestumLogo size={40} />
           <div>
             <h2 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">{t("app.name")}</h2>
-            <p className="text-xs text-neutral-400">{t("app.tagline")}</p>
+            <p className="text-xs text-neutral-500 dark:text-neutral-400">{t("app.tagline")}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="ml-auto self-start rounded-md p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-neutral-800"
+            className="ml-auto self-start rounded-md p-1 text-neutral-500 dark:text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-neutral-800"
           >
             <X className="h-4 w-4" />
           </button>
@@ -306,7 +306,7 @@ function AboutModal({ onClose }: { onClose: () => void }) {
           <Row label={t("about.role")} value={t("about.role.value")} />
           <Row label={t("about.license")} value={t("about.license.value")} />
         </dl>
-        <p className="mt-5 border-t border-neutral-100 pt-3 text-xs text-neutral-400 dark:border-neutral-800">
+        <p className="mt-5 border-t border-neutral-100 pt-3 text-xs text-neutral-500 dark:text-neutral-400 dark:border-neutral-800">
           {t("about.author")}
         </p>
       </div>
@@ -317,7 +317,7 @@ function AboutModal({ onClose }: { onClose: () => void }) {
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-4">
-      <dt className="text-neutral-400">{label}</dt>
+      <dt className="text-neutral-500 dark:text-neutral-400">{label}</dt>
       <dd className="font-medium text-neutral-800 dark:text-neutral-200">{value}</dd>
     </div>
   );
@@ -336,7 +336,7 @@ function DisconnectedScreen({ onRetry }: { onRetry: () => void }) {
           <p className="text-base font-semibold text-neutral-800">
             {t("common.disconnected.title")}
           </p>
-          <p className="mt-1 text-sm text-neutral-500">
+          <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
             {t("common.disconnected.body")}
           </p>
         </div>
@@ -357,7 +357,7 @@ function LoadingScreen() {
   const { t } = useI18n();
   return (
     <div className="flex min-h-screen items-center justify-center bg-neutral-50">
-      <div className="flex flex-col items-center gap-3 text-neutral-400">
+      <div className="flex flex-col items-center gap-3 text-neutral-500 dark:text-neutral-400">
         <Loader2 className="h-6 w-6 animate-spin" />
         <p className="text-sm">{t("common.loading")}</p>
       </div>

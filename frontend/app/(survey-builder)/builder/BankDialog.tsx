@@ -16,6 +16,8 @@ import { LoadErrorInline } from "@/components/LoadError";
 import { useI18n } from "@/lib/i18n";
 import { useDialogA11y } from "@/lib/useDialogA11y";
 import { surveyApi, type BankItem } from "../surveyApi";
+import { tinta } from "@/lib/tinta";
+import { readableForeground } from "./model";
 
 type Tab = "bank" | "save" | "import" | "export";
 
@@ -51,9 +53,9 @@ export function BankDialog({
         className="flex max-h-[88vh] w-full max-w-2xl flex-col rounded-2xl bg-white shadow-2xl outline-none dark:bg-neutral-900"
       >
         <header className="flex items-center gap-2 border-b border-neutral-100 px-5 py-4 dark:border-neutral-800">
-          <Library className="h-5 w-5" style={{ color: accent }} />
+          <Library className="h-5 w-5" style={tinta(accent)} />
           <h2 className="flex-1 text-sm font-semibold dark:text-neutral-100">{t("builder.bank.title")}</h2>
-          <button onClick={onClose} aria-label={t("builder.wording.close")} className="text-neutral-400 hover:text-neutral-700">
+          <button onClick={onClose} aria-label={t("builder.wording.close")} className="text-neutral-500 dark:text-neutral-400 hover:text-neutral-700">
             <X className="h-5 w-5" />
           </button>
         </header>
@@ -65,7 +67,7 @@ export function BankDialog({
               aria-selected={tab === k}
               onClick={() => setTab(k)}
               className={`-mb-px border-b-2 px-3 py-2 text-xs font-medium ${
-                tab === k ? "text-neutral-900 dark:text-neutral-100" : "border-transparent text-neutral-500"
+                tab === k ? "text-neutral-900 dark:text-neutral-100" : "border-transparent text-neutral-500 dark:text-neutral-400"
               }`}
               style={tab === k ? { borderColor: accent } : undefined}
             >
@@ -91,7 +93,7 @@ export function BankDialog({
                   QTI 2.1 (.zip)
                 </a>
               </div>
-              <p className="text-[11px] text-neutral-400">{t("builder.bank.qtiHint")}</p>
+              <p className="text-[11px] text-neutral-500 dark:text-neutral-400">{t("builder.bank.qtiHint")}</p>
             </div>
           )}
         </div>
@@ -177,7 +179,7 @@ function BankTab({ accent, onInsert }: { accent: string; onInsert: (x: ElementsT
     <div className="space-y-3">
       <div className="flex gap-2">
         <label className="flex flex-1 items-center gap-2 rounded-md border border-neutral-200 px-2.5 dark:border-neutral-700">
-          <Search className="h-3.5 w-3.5 text-neutral-400" />
+          <Search className="h-3.5 w-3.5 text-neutral-500 dark:text-neutral-400" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("builder.bank.search")} className="w-full bg-transparent py-1.5 text-sm outline-none" />
         </label>
         <select value={topic} onChange={(e) => setTopic(e.target.value)} className="rounded-md border border-neutral-200 bg-white px-2 text-xs dark:border-neutral-700 dark:bg-neutral-800">
@@ -192,9 +194,9 @@ function BankTab({ accent, onInsert }: { accent: string; onInsert: (x: ElementsT
       {falla !== null ? (
         <LoadErrorInline message={falla} onRetry={() => setIntento((n) => n + 1)} />
       ) : items === null ? (
-        <Loader2 className="h-4 w-4 animate-spin text-neutral-400" />
+        <Loader2 className="h-4 w-4 animate-spin text-neutral-500 dark:text-neutral-400" />
       ) : items.length === 0 ? (
-        <p className="py-6 text-center text-sm text-neutral-500">{t("builder.bank.empty")}</p>
+        <p className="py-6 text-center text-sm text-neutral-500 dark:text-neutral-400">{t("builder.bank.empty")}</p>
       ) : (
         <ul className="max-h-80 space-y-1.5 overflow-y-auto">
           {items.map((i) => (
@@ -214,13 +216,13 @@ function BankTab({ accent, onInsert }: { accent: string; onInsert: (x: ElementsT
               />
               <div className="min-w-0 flex-1">
                 <p className="text-sm text-neutral-800 dark:text-neutral-100">{i.title}</p>
-                <p className="text-[11px] text-neutral-400">
+                <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
                   {[i.type, i.topic, ...(i.tags ?? [])].filter(Boolean).join(" · ")}
                   {stats[i.id] ? ` · ${stats[i.id]}` : ""}
                 </p>
               </div>
               {!stats[i.id] && (
-                <button onClick={() => verStats(i)} className="text-[11px] text-neutral-500 underline">
+                <button onClick={() => verStats(i)} className="text-[11px] text-neutral-500 dark:text-neutral-400 underline">
                   {t("builder.bank.stats")}
                 </button>
               )}
@@ -244,7 +246,7 @@ function BankTab({ accent, onInsert }: { accent: string; onInsert: (x: ElementsT
         </div>
       )}
       <div className="flex justify-end">
-        <button onClick={insertar} disabled={!sel.size || (comoGrupo && !grupo.trim())} className={btnCls} style={{ backgroundColor: accent }}>
+        <button onClick={insertar} disabled={!sel.size || (comoGrupo && !grupo.trim())} className={btnCls} style={{ backgroundColor: accent, color: readableForeground(accent) }}>
           {t("builder.bank.insert", { n: sel.size })}
         </button>
       </div>
@@ -317,7 +319,7 @@ function SaveTab({
         <input value={tags} onChange={(e) => setTags(e.target.value)} placeholder={t("builder.bank.tags")} className={inputCls} />
       </div>
       <div className="flex justify-end">
-        <button onClick={guardar} disabled={!sel.size || busy} className={btnCls} style={{ backgroundColor: accent }}>
+        <button onClick={guardar} disabled={!sel.size || busy} className={btnCls} style={{ backgroundColor: accent, color: readableForeground(accent) }}>
           {busy && <Loader2 className="h-3 w-3 animate-spin" />} {t("builder.bank.save", { n: sel.size })}
         </button>
       </div>
@@ -360,7 +362,7 @@ function ImportTab({ surveyId, accent, onInsert }: { surveyId: string; accent: s
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-neutral-500">{t("builder.bank.importHint")}</p>
+      <p className="text-xs text-neutral-500 dark:text-neutral-400">{t("builder.bank.importHint")}</p>
       <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={6} placeholder={placeholder} className={`${inputCls} font-mono text-xs`} />
       <label className="flex items-center gap-2 text-xs text-neutral-600 dark:text-neutral-300">
         <input type="checkbox" checked={alBanco} onChange={(e) => setAlBanco(e.target.checked)} style={{ accentColor: accent }} />
@@ -388,7 +390,7 @@ function ImportTab({ surveyId, accent, onInsert }: { surveyId: string; accent: s
             }}
           />
         </label>
-        <button onClick={() => importar({ text: texto })} disabled={busy || !texto.trim()} className={btnCls} style={{ backgroundColor: accent }}>
+        <button onClick={() => importar({ text: texto })} disabled={busy || !texto.trim()} className={btnCls} style={{ backgroundColor: accent, color: readableForeground(accent) }}>
           {busy && <Loader2 className="h-3 w-3 animate-spin" />} {t("builder.bank.importBtn")}
         </button>
       </div>

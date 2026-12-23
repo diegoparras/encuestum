@@ -3,6 +3,8 @@
 import React, { useEffect, useRef } from "react";
 import { useDialogA11y } from "@/lib/useDialogA11y";
 import { AlertTriangle, EyeOff, Trash2, X } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
+import { plural } from "@/lib/formato";
 
 interface Props {
   cantidad: number;
@@ -23,6 +25,7 @@ interface Props {
  * Borrar es lo único irreversible del panel y no hay papelera de respuestas, así
  * que el botón rojo queda apartado del resto y nunca toma el foco inicial. */
 export function ConfirmarBorrado({ cantidad, trabajando, onCancelar, onExcluir, onBorrar }: Props) {
+  const { t } = useI18n();
   const cancelar = useRef<HTMLButtonElement>(null);
   const panelRef = useDialogA11y(undefined);
 
@@ -35,7 +38,6 @@ export function ConfirmarBorrado({ cantidad, trabajando, onCancelar, onExcluir, 
     return () => window.removeEventListener("keydown", esc);
   }, [onCancelar]);
 
-  const plural = cantidad === 1 ? "respuesta" : "respuestas";
 
   return (
     <div
@@ -60,17 +62,16 @@ export function ConfirmarBorrado({ cantidad, trabajando, onCancelar, onExcluir, 
               id="borrado-titulo"
               className="text-base font-semibold text-neutral-900 dark:text-neutral-100"
             >
-              Borrar {cantidad} {plural}
+              {plural(t, "del.title", cantidad)}
             </h2>
             <p className="mt-1 text-sm leading-relaxed text-neutral-500 dark:text-neutral-400">
-              Se {cantidad === 1 ? "va" : "van"} para siempre. No hay papelera de
-              respuestas: esto no se puede deshacer.
+              {plural(t, "del.body", cantidad)}
             </p>
           </div>
           <button
             onClick={onCancelar}
-            aria-label="Cerrar"
-            className="-mr-1 -mt-1 shrink-0 rounded-lg p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
+            aria-label={t("common.close")}
+            className="-mr-1 -mt-1 shrink-0 rounded-lg p-1 text-neutral-500 dark:text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
           >
             <X className="h-[18px] w-[18px]" />
           </button>
@@ -79,16 +80,14 @@ export function ConfirmarBorrado({ cantidad, trabajando, onCancelar, onExcluir, 
         {/* La salida segura, como acción y no como consejo. */}
         <div className="mx-5 rounded-xl border border-neutral-200 bg-neutral-50 p-3.5 dark:border-neutral-800 dark:bg-neutral-950/60">
           <p className="text-sm text-neutral-600 dark:text-neutral-300">
-            {cantidad === 1
-              ? "Excluirla la saca de los resultados sin perderla, y podés revertirlo cuando quieras."
-              : "Excluirlas las saca de los resultados sin perderlas, y podés revertirlo cuando quieras."}
+            {plural(t, "del.safe", cantidad)}
           </p>
           <button
             onClick={onExcluir}
             disabled={trabajando}
             className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"
           >
-            <EyeOff className="h-3.5 w-3.5" /> Mejor excluir{cantidad === 1 ? "la" : "las"}
+            <EyeOff className="h-3.5 w-3.5" /> {plural(t, "del.exclude", cantidad)}
           </button>
         </div>
 
@@ -98,14 +97,14 @@ export function ConfirmarBorrado({ cantidad, trabajando, onCancelar, onExcluir, 
             onClick={onCancelar}
             className="rounded-lg px-3 py-1.5 text-sm font-semibold text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
           >
-            Cancelar
+            {t("common.cancel")}
           </button>
           <button
             onClick={onBorrar}
             disabled={trabajando}
             className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
           >
-            <Trash2 className="h-4 w-4" /> Borrar para siempre
+            <Trash2 className="h-4 w-4" /> {t("del.forever")}
           </button>
         </div>
       </div>

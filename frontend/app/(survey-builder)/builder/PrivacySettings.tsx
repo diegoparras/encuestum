@@ -68,7 +68,7 @@ export function PrivacySettings({ surveyId }: { surveyId: string }) {
   if (!loaded)
     return (
       <Tema id="privacy" icon={ShieldCheck} title={t("builder.privacy.title")} summary="…">
-        <Loader2 className="h-4 w-4 animate-spin text-neutral-400" />
+        <Loader2 className="h-4 w-4 animate-spin text-neutral-500 dark:text-neutral-400" />
       </Tema>
     );
 
@@ -109,7 +109,7 @@ export function PrivacySettings({ surveyId }: { surveyId: string }) {
           <span className="block text-sm font-medium text-neutral-800 dark:text-neutral-200">
             {t("builder.privacy.anonymous")}
           </span>
-          <span className="block text-[11px] leading-snug text-neutral-400 dark:text-neutral-500">
+          <span className="block text-[11px] leading-snug text-neutral-500 dark:text-neutral-400">
             {t("builder.privacy.anonymousHint")}
           </span>
         </span>
@@ -151,7 +151,7 @@ export function PrivacySettings({ surveyId }: { surveyId: string }) {
             </select>
           ) : null}
         </div>
-        <span className="mt-1 block text-[11px] leading-snug text-neutral-400 dark:text-neutral-500">
+        <span className="mt-1 block text-[11px] leading-snug text-neutral-500 dark:text-neutral-400">
           {days
             ? t(action === "delete" ? "builder.privacy.deleteHint" : "builder.privacy.anonymizeHint", { n: days })
             : t("builder.privacy.keepHint")}

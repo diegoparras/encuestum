@@ -212,7 +212,7 @@ export function ResultsScreen({
           )}
 
           {results.needs_review && (
-            <p className="mt-4 text-xs text-amber-600">
+            <p className="mt-4 text-xs text-amber-700">
               {t("public.results.needsReview")}
             </p>
           )}

@@ -56,13 +56,20 @@ export function localInputToUtc(local: string, tz: string): string | null {
   return new Date(guessUTC - off * 60000).toISOString();
 }
 
+// Zona en la que se escriben apertura y cierre: la configurada en el servidor o,
+// si nadie configuró ninguna (queda en UTC), la de quien edita.
+export function zonaDelEditor(servidor: string | null | undefined): string {
+  if (servidor && servidor !== "UTC") return servidor;
+  return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+}
+
 // Etiqueta corta de la zona (ej. "GMT-3") para mostrar junto a los campos.
 export function tzLabel(tz: string): string {
   try {
     const parts = new Intl.DateTimeFormat("en-US", {
       timeZone: tz,
       timeZoneName: "shortOffset",
-    }).formatToParts(new Date(0));
+    }).formatToParts(new Date());
     const name = parts.find((p) => p.type === "timeZoneName")?.value;
     return name || tz;
   } catch {

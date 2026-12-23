@@ -196,7 +196,7 @@ export function AccessSettings({
                 <span className="block text-sm font-medium text-neutral-800 dark:text-neutral-200">
                   {t(`builder.access.opt.${opt.value}.label`)}
                 </span>
-                <span className="block text-[11px] leading-snug text-neutral-400 dark:text-neutral-500">
+                <span className="block text-[11px] leading-snug text-neutral-500 dark:text-neutral-400">
                   {t(`builder.access.opt.${opt.value}.hint`)}
                 </span>
               </span>
@@ -229,7 +229,7 @@ export function AccessSettings({
               {t("builder.access.captcha")}
               {savingCaptcha && <Loader2 className="ml-1.5 inline h-3 w-3 animate-spin" />}
             </span>
-            <span className="block text-[11px] leading-snug text-neutral-400 dark:text-neutral-500">
+            <span className="block text-[11px] leading-snug text-neutral-500 dark:text-neutral-400">
               {t("builder.access.captchaHint")}
             </span>
           </span>
@@ -251,10 +251,10 @@ export function AccessSettings({
               className="w-full rounded-md border border-neutral-200 px-2.5 py-2 text-sm outline-none focus:border-neutral-400 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-100 dark:placeholder:text-neutral-500"
             />
             {savingPin && (
-              <Loader2 className="h-4 w-4 shrink-0 animate-spin text-neutral-400 dark:text-neutral-500" />
+              <Loader2 className="h-4 w-4 shrink-0 animate-spin text-neutral-500 dark:text-neutral-400" />
             )}
           </div>
-          <span className="mt-1 block text-[11px] text-neutral-400 dark:text-neutral-500">
+          <span className="mt-1 block text-[11px] text-neutral-500 dark:text-neutral-400">
             {t("builder.access.pinHint")}
           </span>
         </label>
@@ -301,7 +301,7 @@ export function AccessSettings({
               </option>
             ))}
           </select>
-          <span className="mt-1 block text-[11px] leading-snug text-neutral-400 dark:text-neutral-500">
+          <span className="mt-1 block text-[11px] leading-snug text-neutral-500 dark:text-neutral-400">
             {t(`builder.access.results.${resultsMode}.hint`)}
           </span>
         </label>
@@ -331,7 +331,7 @@ export function AccessSettings({
           </button>
         )}
         {resultsMode === "on_release" && (
-          <span className="mt-1.5 block text-[11px] text-neutral-400 dark:text-neutral-500">
+          <span className="mt-1.5 block text-[11px] text-neutral-500 dark:text-neutral-400">
             {resultsReleased
               ? t("builder.access.releasedVisible")
               : t("builder.access.notReleased")}
@@ -358,7 +358,7 @@ export function AccessSettings({
             placeholder={t("builder.access.notifyPlaceholder")}
             className="w-full rounded-md border border-neutral-200 px-2.5 py-2 text-sm outline-none focus:border-neutral-400 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-100 dark:placeholder:text-neutral-500"
           />
-          <span className="mt-1 block text-[11px] leading-snug text-neutral-400 dark:text-neutral-500">
+          <span className="mt-1 block text-[11px] leading-snug text-neutral-500 dark:text-neutral-400">
             {t("builder.access.notifyHint")}
           </span>
         </label>

@@ -9,8 +9,10 @@ import { useAsyncData } from "@/lib/useAsyncData";
 import { LoadError } from "@/components/LoadError";
 import { derivePalette, themeToAccent } from "../../../../builder/model";
 import { useI18n } from "@/lib/i18n";
+import { useFormato } from "@/lib/formato";
 
 export default function ReportPage() {
+  const { fechaHora } = useFormato();
   const { t } = useI18n();
   const { id, rid } = useParams<{ id: string; rid: string }>();
   const { data, status, error, reload } = useAsyncData(async () => {
@@ -41,7 +43,7 @@ export default function ReportPage() {
     );
   if (!survey || !response)
     return (
-      <div className="min-h-screen grid place-items-center text-neutral-400 text-sm dark:text-neutral-500">
+      <div className="min-h-screen grid place-items-center text-neutral-500 text-sm dark:text-neutral-400">
         <span className="inline-flex items-center gap-2">
           <Loader2 className="w-4 h-4 animate-spin" /> {t("results.loading")}
         </span>
@@ -102,8 +104,8 @@ export default function ReportPage() {
                 <h1 className="text-2xl font-bold text-neutral-900 leading-tight dark:text-neutral-100">
                   {survey.title || t("results.surveyFallback")}
                 </h1>
-                <p className="mt-1 text-sm text-neutral-400 dark:text-neutral-500">
-                  {new Date(response.submitted_at).toLocaleString()} ·{" "}
+                <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+                  {fechaHora(response.submitted_at)} ·{" "}
                   {t("results.participant")}{" "}
                   <span className="font-mono">{String(rid).slice(0, 8)}</span>
                 </p>
@@ -139,7 +141,7 @@ export default function ReportPage() {
           {/* Questions */}
           <div className="px-10 pb-10 space-y-4">
             {questions.length === 0 && (
-              <p className="text-sm text-neutral-400 dark:text-neutral-500">
+              <p className="text-sm text-neutral-500 dark:text-neutral-400">
                 {t("results.notGradedYet")}
               </p>
             )}
@@ -156,7 +158,7 @@ export default function ReportPage() {
           </div>
 
           <div
-            className="px-10 py-4 text-center text-[11px] text-neutral-400 border-t dark:text-neutral-500"
+            className="px-10 py-4 text-center text-[11px] text-neutral-500 border-t dark:text-neutral-400"
             style={{ borderColor: pal.soft }}
           >
             {t("results.footer", { brand: "Encuestum · Suite Escriba" })}
@@ -206,7 +208,7 @@ function Stat({
       className="rounded-lg px-3 py-1.5"
       style={{ backgroundColor: pal.light }}
     >
-      <span className="text-[10px] uppercase tracking-wide text-neutral-400 mr-2">
+      <span className="text-[10px] uppercase tracking-wide text-neutral-500 dark:text-neutral-400 mr-2">
         {label}
       </span>
       <span className="font-semibold" style={{ color: pal.strong }}>
@@ -267,7 +269,7 @@ function QuestionBlock({
       </div>
 
       <div className="mt-3">
-        <div className="text-[10px] uppercase tracking-wide text-neutral-400 mb-1 dark:text-neutral-500">
+        <div className="text-[10px] uppercase tracking-wide text-neutral-500 mb-1 dark:text-neutral-400">
           {t("results.answer")}
         </div>
         <div className="text-sm text-neutral-700 whitespace-pre-wrap dark:text-neutral-300">{answerText}</div>

@@ -19,6 +19,8 @@ import { surveyApi, type Invitee, type InviteTracking, type ReminderConfig } fro
 import { readableForeground } from "./model";
 import { LoadErrorInline } from "@/components/LoadError";
 import { useI18n } from "@/lib/i18n";
+import { useFormato } from "@/lib/formato";
+import { tinta } from "@/lib/tinta";
 
 interface Props {
   open: boolean;
@@ -225,15 +227,15 @@ export function InviteesManager({ open, surveyId, accent, onClose }: Props) {
       <div className="flex max-h-[86vh] w-full max-w-2xl flex-col rounded-2xl bg-white dark:bg-neutral-900 shadow-2xl">
         <div className="flex items-center justify-between border-b border-neutral-100 dark:border-neutral-800 px-5 py-4">
           <div className="flex items-center gap-2">
-            <Users className="h-5 w-5" style={{ color: accent }} />
+            <Users className="h-5 w-5" style={tinta(accent)} />
             <h2 className="text-sm font-semibold dark:text-neutral-100">{t("builder.inv.title")}</h2>
-            <span className="text-xs text-neutral-400 dark:text-neutral-500">
+            <span className="text-xs text-neutral-500 dark:text-neutral-400">
               {t("builder.inv.summary", { total: invitees.length, sent: sentCount, used: usedCount })}
             </span>
           </div>
           <button
             onClick={onClose}
-            className="text-neutral-400 hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-300"
+            className="text-neutral-500 hover:text-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-300"
             aria-label={t("builder.inv.close")}
           >
             <X className="h-5 w-5" />
@@ -281,7 +283,7 @@ export function InviteesManager({ open, surveyId, accent, onClose }: Props) {
                 onChange={onFilePick}
                 className="hidden"
               />
-              <span className="text-[11px] text-neutral-400 dark:text-neutral-500">
+              <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
                 {t("builder.inv.csvHint")}
               </span>
             </div>
@@ -325,7 +327,7 @@ export function InviteesManager({ open, surveyId, accent, onClose }: Props) {
           {/* Tabla de invitados */}
           <div className="rounded-xl border border-neutral-200 dark:border-neutral-800">
             {loading ? (
-              <div className="grid place-items-center py-10 text-sm text-neutral-400 dark:text-neutral-500">
+              <div className="grid place-items-center py-10 text-sm text-neutral-500 dark:text-neutral-400">
                 <span className="inline-flex items-center gap-2">
                   <Loader2 className="h-4 w-4 animate-spin" /> {t("builder.inv.loading")}
                 </span>
@@ -335,14 +337,14 @@ export function InviteesManager({ open, surveyId, accent, onClose }: Props) {
                 <LoadErrorInline message={falla} onRetry={load} />
               </div>
             ) : invitees.length === 0 ? (
-              <div className="grid place-items-center py-10 text-sm text-neutral-400 dark:text-neutral-500">
+              <div className="grid place-items-center py-10 text-sm text-neutral-500 dark:text-neutral-400">
                 {t("builder.inv.empty")}
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead>
-                    <tr className="border-b border-neutral-100 dark:border-neutral-800 text-[11px] uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
+                    <tr className="border-b border-neutral-100 dark:border-neutral-800 text-[11px] uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
                       <th className="px-3 py-2 font-semibold">{t("builder.inv.colEmail")}</th>
                       <th className="px-3 py-2 font-semibold">{t("builder.inv.colName")}</th>
                       <th className="px-3 py-2 font-semibold">{t("builder.inv.colCode")}</th>
@@ -391,21 +393,18 @@ export function InviteesManager({ open, surveyId, accent, onClose }: Props) {
 
 const BADGE = "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium";
 
-function fecha(iso?: string | null) {
-  return iso ? new Date(iso).toLocaleString() : "";
-}
-
 /** Estado de una invitación: el paso más avanzado al que llegó. */
 function InviteeStatus({ i }: { i: Invitee }) {
+  const { fechaHora } = useFormato();
   const { t } = useI18n();
   const extra = i.reminders_sent ? (
-    <span className="ml-1 text-[10px] text-neutral-400 dark:text-neutral-500" title={fecha(i.last_reminded_at)}>
+    <span className="ml-1 text-[10px] text-neutral-500 dark:text-neutral-400" title={fechaHora(i.last_reminded_at)}>
       {t("builder.inv.remindersCount", { n: i.reminders_sent })}
     </span>
   ) : null;
   if (i.responded_at)
     return (
-      <span title={fecha(i.responded_at)} className={`${BADGE} bg-green-100 text-green-700 dark:bg-green-950/40 dark:text-green-300`}>
+      <span title={fechaHora(i.responded_at)} className={`${BADGE} bg-green-100 text-green-700 dark:bg-green-950/40 dark:text-green-300`}>
         <CheckCircle2 className="h-3 w-3" /> {t("builder.inv.statusResponded")}
       </span>
     );
@@ -415,10 +414,10 @@ function InviteeStatus({ i }: { i: Invitee }) {
       ? ["bg-sky-100 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300", "builder.inv.statusOpened", i.opened_at]
       : i.sent_at
         ? ["bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300", "builder.inv.statusSent", i.sent_at]
-        : ["bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400", "builder.inv.statusPending", null];
+        : ["bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400", "builder.inv.statusPending", null];
   return (
     <span className="whitespace-nowrap">
-      <span title={fecha(when)} className={`${BADGE} ${cls}`}>{t(key)}</span>
+      <span title={fechaHora(when)} className={`${BADGE} ${cls}`}>{t(key)}</span>
       {extra}
     </span>
   );
@@ -457,7 +456,7 @@ function TrackingFunnel({
           </div>
         ))}
       </div>
-      <p className="mt-2 text-[11px] leading-snug text-neutral-400 dark:text-neutral-500">{t("builder.inv.openedHint")}</p>
+      <p className="mt-2 text-[11px] leading-snug text-neutral-500 dark:text-neutral-400">{t("builder.inv.openedHint")}</p>
 
       <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-neutral-100 pt-3 text-xs text-neutral-600 dark:border-neutral-800 dark:text-neutral-300">
         <label className="inline-flex items-center gap-1.5">

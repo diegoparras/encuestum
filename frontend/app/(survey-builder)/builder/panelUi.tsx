@@ -9,7 +9,7 @@ import { ChevronDown, Loader2 } from "lucide-react";
 
 export function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <div className="text-[11px] font-semibold uppercase tracking-wide text-neutral-400 dark:text-neutral-500 mb-4">
+    <div className="text-[11px] font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400 mb-4">
       {children}
     </div>
   );
@@ -87,11 +87,11 @@ export function Tema({
         }}
         className="-mx-2 flex cursor-pointer list-none items-center gap-2.5 rounded-lg px-2 py-3 hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-neutral-400 dark:hover:bg-neutral-800/50 [&::-webkit-details-marker]:hidden"
       >
-        {Icon && <Icon className="h-4 w-4 shrink-0 text-neutral-400 dark:text-neutral-500" />}
+        {Icon && <Icon className="h-4 w-4 shrink-0 text-neutral-500 dark:text-neutral-400" />}
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5 text-sm font-medium text-neutral-800 dark:text-neutral-200">
             {title}
-            {busy && <Loader2 className="h-3 w-3 animate-spin text-neutral-400" />}
+            {busy && <Loader2 className="h-3 w-3 animate-spin text-neutral-500 dark:text-neutral-400" />}
           </span>
           {summary && !activo && (
             <span className="block truncate text-xs text-neutral-500 dark:text-neutral-400" title={summary}>
@@ -100,7 +100,7 @@ export function Tema({
           )}
         </span>
         <ChevronDown
-          className={`h-4 w-4 shrink-0 text-neutral-400 transition-transform motion-reduce:transition-none dark:text-neutral-500 ${activo ? "rotate-180" : ""}`}
+          className={`h-4 w-4 shrink-0 text-neutral-500 transition-transform motion-reduce:transition-none dark:text-neutral-400 ${activo ? "rotate-180" : ""}`}
         />
       </summary>
       <div className="pb-5 pt-1">{children}</div>
@@ -138,7 +138,7 @@ export function SelectRow({
   return (
     <label className="mt-1 block py-2">
       <span className="block text-sm font-medium text-neutral-700 dark:text-neutral-300">{label}</span>
-      {hint && <span className="block text-[11px] text-neutral-400 dark:text-neutral-500">{hint}</span>}
+      {hint && <span className="block text-[11px] text-neutral-500 dark:text-neutral-400">{hint}</span>}
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -169,7 +169,7 @@ export function ToggleRow({
     <div className="flex items-center justify-between gap-3 py-2 mt-1">
       <div>
         <div className="text-sm font-medium text-neutral-700 dark:text-neutral-300">{label}</div>
-        {hint && <div className="text-[11px] text-neutral-400 dark:text-neutral-500">{hint}</div>}
+        {hint && <div className="text-[11px] text-neutral-500 dark:text-neutral-400">{hint}</div>}
       </div>
       <Switch checked={checked} onCheckedChange={onChange} />
     </div>

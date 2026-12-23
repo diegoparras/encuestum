@@ -128,7 +128,7 @@ export default function ModPanel() {
             </Button>
           </div>
           {/* Cuánto vale, con el número que dijo el backend. */}
-          <p className="text-xs text-amber-600 dark:text-amber-500">
+          <p className="text-xs text-amber-700 dark:text-amber-500">
             {t("integrations.mod.link.expires", { minutes: minutos })}
           </p>
           <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -156,7 +156,7 @@ export default function ModPanel() {
         </div>
       )}
 
-      <p className="text-xs text-neutral-400 dark:text-neutral-500">
+      <p className="text-xs text-neutral-500 dark:text-neutral-400">
         {t("integrations.mod.requires")}
       </p>
     </div>

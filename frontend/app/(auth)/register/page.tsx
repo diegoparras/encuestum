@@ -163,7 +163,7 @@ function RegisterForm() {
           {t("auth.register.haveAccount")}{" "}
           <Link
             href={`/login?next=${encodeURIComponent(next)}`}
-            className="font-medium text-primary hover:underline"
+            className="font-medium text-[#5d7109] dark:text-primary hover:underline"
           >
             {t("auth.actions.login")}
           </Link>

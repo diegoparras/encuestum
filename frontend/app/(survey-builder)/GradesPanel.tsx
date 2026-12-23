@@ -22,6 +22,10 @@ import {
 import { questionTypeLabel } from "./builder/model";
 import { DesglosePregunta } from "./DesglosePregunta";
 import { AppealsPanel, IntegrityFlags } from "./Examenes";
+import { useI18n } from "@/lib/i18n";
+import { plural, useFormato } from "@/lib/formato";
+import { tinta } from "@/lib/tinta";
+import { readableForeground } from "./builder/model";
 
 interface Props {
   surveyId: string;
@@ -29,6 +33,8 @@ interface Props {
 }
 
 export function GradesPanel({ surveyId, accent = SURVEY_ACCENT }: Props) {
+  const { t } = useI18n();
+  const { numero } = useFormato();
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
   const [responses, setResponses] = useState<ResponseItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -63,7 +69,7 @@ export function GradesPanel({ surveyId, accent = SURVEY_ACCENT }: Props) {
       setResponses(resp);
       setError(null);
     } catch (e: any) {
-      setError(e?.message || "No se pudieron cargar las notas.");
+      setError(e?.message || t("gr.err.load"));
     }
   }
 
@@ -83,11 +89,11 @@ export function GradesPanel({ surveyId, accent = SURVEY_ACCENT }: Props) {
         const job = await surveyApi.getJob(surveyId, job_id);
         if (job.progress?.total) setProgress({ done: job.progress.done ?? 0, total: job.progress.total });
         if (job.status === "done") break;
-        if (job.status === "failed") throw new Error(job.last_error || "La corrección falló.");
+        if (job.status === "failed") throw new Error(job.last_error || t("gr.err.job"));
       }
       await load();
     } catch (e: any) {
-      setError(e?.message || "No se pudo corregir.");
+      setError(e?.message || t("gr.err.grade"));
     } finally {
       setGrading(false);
       setProgress(null);
@@ -124,7 +130,7 @@ export function GradesPanel({ surveyId, accent = SURVEY_ACCENT }: Props) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `notas-${surveyId}.csv`;
+    a.download = `${t("gb.csvName")}-${surveyId}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -143,7 +149,7 @@ export function GradesPanel({ surveyId, accent = SURVEY_ACCENT }: Props) {
   if (!analytics || !responses)
     return (
       <div className="flex items-center gap-2 text-neutral-500 text-sm dark:text-neutral-400">
-        <Loader2 className="w-4 h-4 animate-spin" /> Cargando notas…
+        <Loader2 className="w-4 h-4 animate-spin" /> {t("gr.loading")}
       </div>
     );
 
@@ -151,18 +157,18 @@ export function GradesPanel({ surveyId, accent = SURVEY_ACCENT }: Props) {
     <div className="space-y-6">
       {/* Summary tiles */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Tile label="Respuestas" value={analytics.responses} />
+        <Tile label={t("gr.responses")} value={analytics.responses} />
         <Tile
-          label="Promedio"
-          value={analytics.avg_percent != null ? `${analytics.avg_percent}%` : "—"}
+          label={t("gr.average")}
+          value={analytics.avg_percent != null ? `${numero(analytics.avg_percent)}%` : "—"}
           accent={accent}
         />
         <Tile
-          label="Aprobados"
-          value={analytics.pass_rate != null ? `${analytics.pass_rate}%` : "—"}
+          label={t("gr.passRate")}
+          value={analytics.pass_rate != null ? `${numero(analytics.pass_rate)}%` : "—"}
         />
         <Tile
-          label="A revisar"
+          label={t("gb.review")}
           value={analytics.needs_review}
           warn={analytics.needs_review > 0}
         />
@@ -171,7 +177,7 @@ export function GradesPanel({ surveyId, accent = SURVEY_ACCENT }: Props) {
       {analytics.reliability && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-neutral-200 bg-white px-4 py-3 text-sm dark:border-neutral-800 dark:bg-neutral-900">
           <span className="font-medium text-neutral-800 dark:text-neutral-100">
-            Confiabilidad del examen: α = {analytics.reliability.alpha.toFixed(2).replace(".", ",")}
+            {t("gr.reliability", { a: numero(analytics.reliability.alpha, 2, true) })}
           </span>
           <span
             className={`rounded-full px-2 py-0.5 text-xs font-medium ${
@@ -182,12 +188,10 @@ export function GradesPanel({ surveyId, accent = SURVEY_ACCENT }: Props) {
                   : "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
             }`}
           >
-            {analytics.reliability.level}
+            {t(`gr.rel.${analytics.reliability.level}`)}
           </span>
           <span className="text-xs text-neutral-500 dark:text-neutral-400">
-            Alfa de Cronbach (KR-20 con preguntas de bien/mal), {analytics.reliability.items} preguntas,{" "}
-            {analytics.reliability.n} personas. Mide si las preguntas miden lo mismo: ≥ 0,8 buena, 0,7 aceptable; en
-            un parcial corto de aula, 0,6 es habitual.
+            {t("gr.relHelp", { q: analytics.reliability.items, n: analytics.reliability.n })}
           </span>
         </div>
       )}
@@ -209,10 +213,10 @@ export function GradesPanel({ surveyId, accent = SURVEY_ACCENT }: Props) {
               <RefreshCw className="w-4 h-4" />
             )}
             {grading && progress
-              ? `Corrigiendo ${progress.done} de ${progress.total}…`
+              ? t("gr.progress", { a: progress.done, b: progress.total })
               : grading
-                ? "Corrigiendo…"
-                : "Corregir todo"}
+                ? t("gr.grading")
+                : t("gr.gradeAll")}
           </button>
           <button
             onClick={exportCsv}
@@ -229,17 +233,17 @@ export function GradesPanel({ surveyId, accent = SURVEY_ACCENT }: Props) {
           <table className="min-w-full text-sm">
             <thead className="bg-neutral-50 text-neutral-500 dark:bg-neutral-950 dark:text-neutral-400">
               <tr>
-                <th className="text-right font-medium px-3 py-2 w-12">Nro</th>
-                <th className="text-left font-medium px-3 py-2">Pregunta</th>
-                <th className="text-left font-medium px-3 py-2">Tipo</th>
-                <th className="text-left font-medium px-3 py-2">Respuestas</th>
-                <th className="text-left font-medium px-3 py-2">% acierto</th>
-                <th className="text-left font-medium px-3 py-2">Puntaje medio</th>
+                <th className="text-right font-medium px-3 py-2 w-12">{t("gr.col.n")}</th>
+                <th className="text-left font-medium px-3 py-2">{t("gr.col.question")}</th>
+                <th className="text-left font-medium px-3 py-2">{t("gr.col.type")}</th>
+                <th className="text-left font-medium px-3 py-2">{t("gr.responses")}</th>
+                <th className="text-left font-medium px-3 py-2">{t("gr.col.correct")}</th>
+                <th className="text-left font-medium px-3 py-2">{t("gr.col.avg")}</th>
                 <th
                   className="text-left font-medium px-3 py-2"
-                  title="Correlación entre esta pregunta y el resto del examen. Alta (≥ 0,3): la aciertan más los que mejor rinden, como debe ser. Cerca de 0 o negativa: la pregunta no mide lo mismo que el resto (o la clave está mal)."
+                  title={t("gr.discHelp")}
                 >
-                  Discriminación
+                  {t("gr.col.disc")}
                 </th>
               </tr>
             </thead>
@@ -261,7 +265,7 @@ export function GradesPanel({ surveyId, accent = SURVEY_ACCENT }: Props) {
                 >
                   {/* El número de la pregunta EN LA ENCUESTA, para poder ir a
                       buscarla al editor. */}
-                  <td className="px-3 py-2 text-right tabular-nums text-neutral-400 dark:text-neutral-500">
+                  <td className="px-3 py-2 text-right tabular-nums text-neutral-500 dark:text-neutral-400">
                     {q.number ?? "—"}
                   </td>
                   {/* El título completo queda en el tooltip: acá se corta para
@@ -279,12 +283,12 @@ export function GradesPanel({ surveyId, accent = SURVEY_ACCENT }: Props) {
                     )}
                   </td>
                   <td className="px-3 py-2 text-neutral-600 dark:text-neutral-300">
-                    {questionTypeLabel(q.type)}
+                    {tipoPregunta(t, q.type)}
                   </td>
                   <td className="px-3 py-2">{q.responses}</td>
-                  <td className="px-3 py-2">{q.correct_rate}%</td>
+                  <td className="px-3 py-2">{numero(q.correct_rate)}%</td>
                   <td className="px-3 py-2">
-                    {q.avg_score_pct != null ? `${q.avg_score_pct}%` : "—"}
+                    {q.avg_score_pct != null ? `${numero(q.avg_score_pct)}%` : "—"}
                   </td>
                   <td className="px-3 py-2 tabular-nums">
                     <DiscBar value={q.discrimination ?? null} />
@@ -312,15 +316,15 @@ export function GradesPanel({ surveyId, accent = SURVEY_ACCENT }: Props) {
       <div>
         <div className="flex items-center justify-between mb-2">
           <h3 className="text-sm font-semibold text-neutral-700 dark:text-neutral-300">
-            Respuestas ({shown.length})
+            {t("gr.responses")} ({shown.length})
           </h3>
-          <label className="flex items-center gap-1.5 text-xs text-neutral-500 cursor-pointer dark:text-neutral-400">
+          <label className="flex items-center gap-1.5 text-xs text-neutral-600 cursor-pointer dark:text-neutral-400">
             <input
               type="checkbox"
               checked={onlyReview}
               onChange={(e) => setOnlyReview(e.target.checked)}
             />
-            Solo a revisar
+            {t("gr.onlyReview")}
           </label>
         </div>
         <div className="space-y-2">
@@ -336,8 +340,8 @@ export function GradesPanel({ surveyId, accent = SURVEY_ACCENT }: Props) {
             />
           ))}
           {shown.length === 0 && (
-            <div className="rounded-lg border border-dashed border-neutral-300 py-8 text-center text-neutral-400 text-sm dark:border-neutral-700 dark:text-neutral-500">
-              No hay respuestas {onlyReview ? "para revisar" : "todavía"}.
+            <div className="rounded-lg border border-dashed border-neutral-300 py-8 text-center text-neutral-600 text-sm dark:border-neutral-700 dark:text-neutral-400">
+              {t(onlyReview ? "gr.noneReview" : "gr.none")}
             </div>
           )}
         </div>
@@ -361,6 +365,8 @@ function ResponseRow({
   revisaComentarios: boolean;
   onSaved: () => void;
 }) {
+  const { t } = useI18n();
+  const { fechaHora, numero } = useFormato();
   const [open, setOpen] = useState(false);
   const [awards, setAwards] = useState<Record<string, number>>({});
   const [feedback, setFeedback] = useState<Record<string, string>>({});
@@ -396,41 +402,41 @@ function ResponseRow({
         className="w-full flex items-center gap-3 px-4 py-3 text-left"
       >
         {open ? (
-          <ChevronDown className="w-4 h-4 text-neutral-400 dark:text-neutral-500" />
+          <ChevronDown className="w-4 h-4 text-neutral-600 dark:text-neutral-400" />
         ) : (
-          <ChevronRight className="w-4 h-4 text-neutral-400 dark:text-neutral-500" />
+          <ChevronRight className="w-4 h-4 text-neutral-600 dark:text-neutral-400" />
         )}
-        <span className="text-xs text-neutral-400 shrink-0 dark:text-neutral-500">
-          {new Date(response.submitted_at).toLocaleString()}
+        <span className="text-xs text-neutral-600 shrink-0 dark:text-neutral-400">
+          {fechaHora(response.submitted_at)}
         </span>
         <span className="flex-1" />
         {response.needs_review && (
           <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-700 px-2 py-0.5 text-[11px] font-medium dark:bg-amber-950/40">
-            <AlertTriangle className="w-3 h-3" /> revisar
+            <AlertTriangle className="w-3 h-3" /> {t("gr.review")}
           </span>
         )}
         {typeof response.meta?.form === "string" && (
           <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-medium text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"
-            title="Forma del examen que le tocó">
-            Forma {response.meta.form}
+            title={t("gr.formTip")}>
+            {t("gr.form", { f: response.meta.form })}
           </span>
         )}
         <IntegrityFlags meta={response.meta} compact />
         {grade?.overridden && (
           <span className="rounded-full bg-blue-100 text-blue-700 px-2 py-0.5 text-[11px] font-medium dark:bg-blue-950/40">
-            ajustada
+            {t("gr.adjusted")}
           </span>
         )}
-        <span className="text-sm font-semibold" style={{ color: accent }}>
+        <span className="text-sm font-semibold" style={tinta(accent)}>
           {response.score ?? "—"}/{response.max_score ?? "—"}
-          {pct != null ? ` · ${pct}%` : ""}
+          {pct != null ? ` · ${numero(pct)}%` : ""}
         </span>
       </button>
 
       {open && (
         <div className="px-4 pb-4 border-t border-neutral-100 pt-3 space-y-2 dark:border-neutral-800">
           {questions.length === 0 && (
-            <p className="text-xs text-neutral-400 dark:text-neutral-500">Sin corrección todavía.</p>
+            <p className="text-xs text-neutral-500 dark:text-neutral-400">{t("gr.notGraded")}</p>
           )}
           {questions.map((q: any) => (
             <div key={q.name} className="flex items-start gap-3">
@@ -442,18 +448,18 @@ function ResponseRow({
                     className="rounded px-1.5 py-0.5 text-[10px] font-medium text-neutral-500 ring-1 ring-inset ring-neutral-200 dark:text-neutral-400 dark:ring-neutral-700"
                     title={
                       q.grader === "llm"
-                        ? "La corrigió la IA contra la rúbrica"
-                        : "Comparada con la respuesta correcta"
+                        ? t("gr.byAi")
+                        : t("gr.byKey")
                     }
                   >
-                    {q.grader === "llm" ? "IA" : "Exacta"}
+                    {q.grader === "llm" ? t("gr.ai") : t("gr.exact")}
                   </span>
                 </div>
                 {/* Qué contestó: quien corrige tenía la misma ceguera que el
                     alumno — veía el veredicto pero no la respuesta. */}
                 <div className="mt-0.5 text-xs text-neutral-600 dark:text-neutral-300">
-                  <span className="text-neutral-400">Respondió:</span>{" "}
-                  {formatearRespuesta(response.answers?.[q.name])}
+                  <span className="text-neutral-500 dark:text-neutral-400">{t("appeals.answered")}</span>{" "}
+                  {formatearRespuesta(response.answers?.[q.name], t)}
                 </div>
                 {/* El comentario es editable: lo que redacta la IA es un
                     borrador, y quien corrige es el que responde por él. */}
@@ -464,17 +470,17 @@ function ResponseRow({
                     onChange={(e) =>
                       setFeedback((f) => ({ ...f, [q.name]: e.target.value }))
                     }
-                    placeholder="Comentario para quien respondió"
+                    placeholder={t("gr.commentPlaceholder")}
                     className="mt-1 w-full resize-y rounded-md border border-neutral-200 bg-white px-2 py-1 text-xs text-neutral-600 outline-none focus:border-neutral-400 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300"
                   />
                 )}
                 {q.feedback_edited && (
-                  <div className="mt-0.5 text-[11px] text-neutral-400 dark:text-neutral-500">
-                    Editado a mano · la IA había escrito: “{q.feedback}”
+                  <div className="mt-0.5 text-[11px] text-neutral-500 dark:text-neutral-400">
+                    {t("gr.edited", { x: q.feedback ?? "" })}
                   </div>
                 )}
                 {Array.isArray(q.evidence) && q.evidence.length > 0 && (
-                  <div className="text-[11px] text-neutral-400 italic mt-0.5 dark:text-neutral-500">
+                  <div className="text-[11px] text-neutral-500 italic mt-0.5 dark:text-neutral-400">
                     “{q.evidence.join("… ")}”
                   </div>
                 )}
@@ -491,7 +497,7 @@ function ResponseRow({
                   }
                   className="w-14 rounded-md border border-neutral-200 px-2 py-1 text-sm outline-none focus:border-neutral-400 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100"
                 />
-                <span className="text-xs text-neutral-400 dark:text-neutral-500">/{q.points}</span>
+                <span className="text-xs text-neutral-500 dark:text-neutral-400">/{q.points}</span>
               </div>
             </div>
           ))}
@@ -501,7 +507,7 @@ function ResponseRow({
               href={`/surveys/${surveyId}/report/${response.id}`}
               className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
             >
-              <FileText className="w-3.5 h-3.5" /> Ver reporte
+              <FileText className="w-3.5 h-3.5" /> {t("gr.report")}
             </Link>
             {questions.length > 0 && (
               <div className="flex items-center gap-2">
@@ -511,8 +517,8 @@ function ResponseRow({
                     disabled={saving}
                     title={
                       aprobado
-                        ? "Quien respondió está viendo estos comentarios"
-                        : "Todavía nadie los ve"
+                        ? t("gr.seen")
+                        : t("gr.unseen")
                     }
                     className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${
                       aprobado
@@ -522,11 +528,11 @@ function ResponseRow({
                   >
                     {aprobado ? (
                       <>
-                        <Check className="w-3.5 h-3.5" /> Publicados
+                        <Check className="w-3.5 h-3.5" /> {t("gr.published")}
                       </>
                     ) : (
                       <>
-                        <Eye className="w-3.5 h-3.5" /> Publicar comentarios
+                        <Eye className="w-3.5 h-3.5" /> {t("gr.publish")}
                       </>
                     )}
                   </button>
@@ -535,14 +541,14 @@ function ResponseRow({
                   onClick={() => saveOverride()}
                   disabled={saving || !hayCambios}
                   className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
-                  style={{ backgroundColor: accent }}
+                  style={{ backgroundColor: accent, color: readableForeground(accent) }}
                 >
                   {saving ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
                   ) : (
                     <Check className="w-4 h-4" />
                   )}
-                  Guardar ajuste
+                  {t("gr.save")}
                 </button>
               </div>
             )}
@@ -566,12 +572,12 @@ function Tile({
 }) {
   return (
     <div className="rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
-      <div className="text-[11px] font-medium uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
+      <div className="text-[11px] font-medium uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
         {label}
       </div>
       <div
-        className="mt-1 text-2xl font-bold"
-        style={{ color: warn ? "#d97706" : accent ?? "#1f2937" }}
+        className="mt-1 text-2xl font-bold text-neutral-800 dark:text-neutral-100"
+        style={warn ? tinta("#d97706") : accent ? tinta(accent) : undefined}
       >
         {value}
       </div>
@@ -580,11 +586,12 @@ function Tile({
 }
 
 function Distribution({ buckets, accent }: { buckets: number[]; accent: string }) {
+  const { t } = useI18n();
   const max = Math.max(1, ...buckets);
   return (
     <div>
-      <div className="text-[11px] font-medium uppercase tracking-wide text-neutral-400 mb-1.5 dark:text-neutral-500">
-        Distribución de notas
+      <div className="text-[11px] font-medium uppercase tracking-wide text-neutral-500 mb-1.5 dark:text-neutral-400">
+        {t("gr.distribution")}
       </div>
       <div className="flex items-end gap-1 h-20">
         {buckets.map((b, i) => (
@@ -598,7 +605,7 @@ function Distribution({ buckets, accent }: { buckets: number[]; accent: string }
               }}
               title={`${i * 10}-${i * 10 + 10}%: ${b}`}
             />
-            <span className="text-[9px] text-neutral-400 dark:text-neutral-500">{i * 10}</span>
+            <span className="text-[9px] text-neutral-500 dark:text-neutral-400">{i * 10}</span>
           </div>
         ))}
       </div>
@@ -632,26 +639,31 @@ function csvCell(v: any): string {
 
 
 /** La respuesta tal como se lee (booleanos y listas incluidos). */
-function formatearRespuesta(v: any): React.ReactNode {
+function formatearRespuesta(v: any, t: (k: string) => string): React.ReactNode {
   if (v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length))
-    return <span className="italic text-neutral-400">sin respuesta</span>;
-  if (typeof v === "boolean") return v ? "Sí" : "No";
+    return <span className="italic text-neutral-500 dark:text-neutral-400">{t("gr.noAnswer")}</span>;
+  if (typeof v === "boolean") return v ? t("common.yes") : t("common.no");
   if (Array.isArray(v)) return v.join(", ");
   if (typeof v === "object") return JSON.stringify(v);
   return String(v);
 }
 
-const FLAG_LABELS: Record<string, { label: string; tip: string }> = {
-  muy_facil: { label: "Muy fácil", tip: "La acierta el 90% o más: casi no distingue entre quien sabe y quien no." },
-  muy_dificil: { label: "Muy difícil", tip: "La acierta el 20% o menos. ¿La clave está bien? ¿Se enseñó el tema?" },
-  discriminacion_negativa: {
-    label: "Revisar clave",
-    tip: "La aciertan más los que peor rinden en el resto del examen. Suele ser una clave mal cargada o una consigna ambigua.",
-  },
-  discrimina_poco: { label: "Discrimina poco", tip: "Acertarla tiene poco que ver con el resto del examen." },
-  distractor_inutil: { label: "Opciones que nadie elige", tip: "" },
-  distractor_ambiguo: { label: "Opción ambigua", tip: "" },
+/** Señales del análisis de ítems: claves de la etiqueta y de la explicación. */
+const FLAG_LABELS: Record<string, { label: string; tip?: string }> = {
+  muy_facil: { label: "gr.flag.easy", tip: "gr.flag.easyTip" },
+  muy_dificil: { label: "gr.flag.hard", tip: "gr.flag.hardTip" },
+  discriminacion_negativa: { label: "gr.flag.key", tip: "gr.flag.keyTip" },
+  discrimina_poco: { label: "gr.flag.low", tip: "gr.flag.lowTip" },
+  distractor_inutil: { label: "gr.flag.unused" },
+  distractor_ambiguo: { label: "gr.flag.ambiguous" },
 };
+
+function tipoPregunta(t: (k: string) => string, type?: string | null): string {
+  if (!type) return "";
+  const nombre = t(`builder.qtype.${type}`);
+  // Un tipo que el editor no ofrece (encuesta importada): el nombre crudo.
+  return nombre === `builder.qtype.${type}` ? questionTypeLabel(type) : nombre;
+}
 
 function ItemFlags({
   flags,
@@ -660,21 +672,20 @@ function ItemFlags({
   flags: string[];
   distractors?: { never_chosen: string[]; attracts_top: { option: string; upper: number; lower: number }[] };
 }) {
+  const { t } = useI18n();
   if (!flags.length) return null;
   return (
     <div className="flex flex-wrap gap-1">
       {flags.map((f) => {
-        const info = FLAG_LABELS[f] ?? { label: f, tip: "" };
-        let tip = info.tip;
+        const info = FLAG_LABELS[f] ?? { label: f };
+        let tip = info.tip ? t(info.tip) : "";
         if (f === "distractor_inutil" && distractors)
-          tip = `Nadie eligió: ${distractors.never_chosen.join(", ")}. Un distractor que no distrae no suma a la pregunta.`;
+          tip = t("gr.flag.unusedTip", { x: distractors.never_chosen.join(", ") });
         if (f === "distractor_ambiguo" && distractors)
           tip = distractors.attracts_top
             .map(
               (d) =>
-                `«${d.option}» la eligió el ${Math.round(d.upper * 100)}% de los mejores contra el ${Math.round(
-                  d.lower * 100
-                )}% de los de peor nota`
+                t("gr.flag.ambiguousTip", { o: d.option, a: Math.round(d.upper * 100), b: Math.round(d.lower * 100) })
             )
             .join(". ");
         const grave = f === "discriminacion_negativa";
@@ -688,7 +699,7 @@ function ItemFlags({
                 : "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
             }`}
           >
-            {info.label}
+            {t(info.label)}
           </span>
         );
       })}
@@ -697,9 +708,11 @@ function ItemFlags({
 }
 
 function DiscBar({ value }: { value: number | null }) {
+  const { t } = useI18n();
+  const { numero } = useFormato();
   if (value == null)
     return (
-      <span className="text-xs text-neutral-300 dark:text-neutral-600" title="Hacen falta al menos 10 respuestas.">
+      <span className="text-xs text-neutral-500 dark:text-neutral-400" title={t("gr.disc10")}>
         —
       </span>
     );
@@ -712,7 +725,7 @@ function DiscBar({ value }: { value: number | null }) {
           style={{ width: `${Math.min(100, Math.abs(value) * 100)}%`, backgroundColor: color }}
         />
       </span>
-      <span style={{ color }}>{value.toFixed(2).replace(".", ",")}</span>
+      <span style={tinta(color)}>{numero(value, 2, true)}</span>
     </span>
   );
 }

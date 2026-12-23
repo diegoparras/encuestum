@@ -1,3 +1,4 @@
+import { contraste } from "@/lib/tinta";
 // Normalized builder model and the converters that keep it in sync with the
 // standard SurveyJS JSON we persist. The builder edits this friendly shape; we
 // serialize to SurveyJS on save and deserialize on load, so the same survey can
@@ -668,7 +669,8 @@ export const QUESTION_TYPE_LABEL: Record<QuestionType, string> = Object.fromEntr
   QUESTION_TYPES.map((q) => [q.type, q.label])
 ) as Record<QuestionType, string>;
 
-/** Al cambiar las opciones, arrastra las marcas de "respuesta correcta".
+/** Al cambiar las opciones, arrastra las marcas de "respuesta correcta" y las
+ *  explicaciones de cada opción.
  *
  *  Las correctas se guardan por TEXTO, no por id. Si después se renombra una
  *  opción, el texto viejo queda marcado como correcto para siempre y ya no
@@ -682,26 +684,31 @@ export function arrastrarCorrectas(
   q: BuilderQuestion,
   nuevas: Choice[]
 ): Partial<BuilderQuestion> {
-  const marcadas = q.correctChoices ?? [];
-  if (!marcadas.length) return {};
-  const textoAnterior = new Map((q.choices ?? []).map((c) => [c.id, c.text]));
-  const textoNuevo = new Map(nuevas.map((c) => [c.id, c.text]));
+  const anteriores = q.choices ?? [];
   const vigentes = new Set(nuevas.map((c) => c.text));
+  // El texto nuevo de una marca, o undefined si su opción se borró.
+  const seguir = (marca: string): string | undefined => {
+    if (vigentes.has(marca)) return marca; // la opción sigue igual
+    const antes = anteriores.find((c) => c.text === marca);
+    return antes && nuevas.find((c) => c.id === antes.id)?.text;
+  };
+  const lista = (marcas: string[]) => [
+    ...new Set(marcas.map(seguir).filter((x): x is string => x !== undefined)),
+  ];
 
-  const salida: string[] = [];
-  for (const marca of marcadas) {
-    if (vigentes.has(marca)) {
-      salida.push(marca); // la opción sigue igual
-      continue;
-    }
-    // No está: ¿se renombró? Se busca por el id que antes tenía ese texto.
-    let id: string | undefined;
-    for (const [k, t] of textoAnterior) if (t === marca) { id = k; break; }
-    const renombrada = id ? textoNuevo.get(id) : undefined;
-    if (renombrada) salida.push(renombrada);
-    // Si tampoco está por id, la opción se borró: la marca se cae con ella.
-  }
-  return { correctChoices: [...new Set(salida)] };
+  const out: Partial<BuilderQuestion> = {};
+  if (q.correctChoices?.length) out.correctChoices = lista(q.correctChoices);
+  // Opción única y desplegable guardan la correcta en correctText.
+  if (q.correctText?.length) out.correctText = lista(q.correctText);
+  if (q.correctOrder?.length) out.correctOrder = lista(q.correctOrder);
+  if (q.explanations && Object.keys(q.explanations).length)
+    out.explanations = Object.fromEntries(
+      Object.entries(q.explanations).flatMap(([k, v]) => {
+        const nueva = seguir(k);
+        return nueva === undefined ? [] : [[nueva, v]];
+      })
+    );
+  return out;
 }
 
 /** El tipo de pregunta en castellano, para mostrarle a una persona.
@@ -1954,12 +1961,12 @@ function rgba(hex: string, alpha: number): string {
   return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`;
 }
 
-/** Best-effort luminance check to keep label text readable on the accent. */
+/** Letra blanca u oscura sobre el acento: blanca mientras se lea (3:1, lo que
+ *  se pide a un rótulo de botón); si no, oscura. El oliva de fábrica va oscuro. */
 export function readableForeground(hex: string): string {
   const rgb = parseHex(hex);
   if (!rgb) return "#ffffff";
-  const lum = (0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b) / 255;
-  return lum > 0.62 ? "#1f2937" : "#ffffff";
+  return contraste([rgb.r, rgb.g, rgb.b], [255, 255, 255]) < 3 ? "#1f2937" : "#ffffff";
 }
 
 // A compact SurveyJS theme derived from a single accent color. Applied both in

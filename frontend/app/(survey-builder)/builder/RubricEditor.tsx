@@ -57,7 +57,7 @@ export function RubricEditor({ rubric, onChange }: Props) {
         >
           <Plus className="w-3.5 h-3.5" /> {t("builder.rubric.addCriterion")}
         </button>
-        <span className="text-[11px] text-neutral-400 dark:text-neutral-500">
+        <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
           {t("builder.rubric.total", { total })}
         </span>
       </div>

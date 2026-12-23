@@ -218,7 +218,7 @@ export default function LtiManualForm({ onCreada }: { onCreada: () => void }) {
         </ul>
         {/* El origen es una aproximación, no la URL pública configurada: hay
             que decirlo donde se copia, no en la documentación. */}
-        <p className="text-xs text-amber-600 dark:text-amber-500">
+        <p className="text-xs text-amber-700 dark:text-amber-500">
           {t("integrations.moodle.manual.step1.base", { origin: urls?.origin ?? "" })}
         </p>
       </section>
@@ -241,7 +241,7 @@ export default function LtiManualForm({ onCreada }: { onCreada: () => void }) {
             placeholder="https://campus.universidad.edu"
             autoComplete="off"
           />
-          <p className="text-xs text-neutral-400 dark:text-neutral-500">
+          <p className="text-xs text-neutral-500 dark:text-neutral-400">
             {t("integrations.moodle.manual.issuer.hint")}
           </p>
         </div>
@@ -255,7 +255,7 @@ export default function LtiManualForm({ onCreada }: { onCreada: () => void }) {
               onChange={(e) => setClientId(e.target.value)}
               autoComplete="off"
             />
-            <p className="text-xs text-neutral-400 dark:text-neutral-500">
+            <p className="text-xs text-neutral-500 dark:text-neutral-400">
               {t("integrations.moodle.manual.clientId.hint")}
             </p>
           </div>
@@ -268,7 +268,7 @@ export default function LtiManualForm({ onCreada }: { onCreada: () => void }) {
               placeholder="12"
               autoComplete="off"
             />
-            <p className="text-xs text-neutral-400 dark:text-neutral-500">
+            <p className="text-xs text-neutral-500 dark:text-neutral-400">
               {t("integrations.moodle.manual.deployment.hint")}
             </p>
           </div>

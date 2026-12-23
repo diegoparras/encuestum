@@ -18,20 +18,9 @@ import { useI18n } from "@/lib/i18n";
 import { LoadError, LoadSpinner } from "@/components/LoadError";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { useFormato } from "@/lib/formato";
 
 const STATUS_KEYS = ["draft", "published", "closed"] as const;
-
-function formatDate(iso: string): string {
-  try {
-    return new Date(iso).toLocaleDateString("es", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
-  } catch {
-    return iso;
-  }
-}
 
 function MetricCard({
   icon: Icon,
@@ -42,15 +31,16 @@ function MetricCard({
   label: string;
   value: number;
 }) {
+  const { numero } = useFormato();
   return (
     <Card>
       <CardContent className="flex items-center gap-3 py-5">
-        <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400">
+        <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400">
           <Icon className="h-5 w-5" />
         </span>
         <div>
           <div className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100">
-            {value.toLocaleString("es")}
+            {numero(value)}
           </div>
           <div className="text-xs text-neutral-500 dark:text-neutral-400">{label}</div>
         </div>
@@ -60,6 +50,7 @@ function MetricCard({
 }
 
 export default function PanelPage() {
+  const { fecha, numero } = useFormato();
   const { t } = useI18n();
   const [exporting, setExporting] = useState(false);
 
@@ -122,7 +113,7 @@ export default function PanelPage() {
 
       <Card>
         <CardHeader className="flex flex-row items-center gap-2">
-          <BarChart3 className="h-5 w-5 text-neutral-400 dark:text-neutral-500" />
+          <BarChart3 className="h-5 w-5 text-neutral-500 dark:text-neutral-400" />
           <CardTitle>{t("panel.byStatus.title")}</CardTitle>
         </CardHeader>
         <CardContent>
@@ -130,7 +121,7 @@ export default function PanelPage() {
             {STATUS_KEYS.map((s) => (
               <div key={s} className="rounded-lg border border-neutral-200 dark:border-neutral-800 p-4 text-center">
                 <div className="text-2xl font-bold text-neutral-900 dark:text-neutral-100">
-                  {overview.by_status[s].toLocaleString("es")}
+                  {numero(overview.by_status[s])}
                 </div>
                 <div className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">{statusLabel(s)}</div>
               </div>
@@ -148,7 +139,7 @@ export default function PanelPage() {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] text-sm">
                 <thead>
-                  <tr className="border-b border-neutral-200 dark:border-neutral-800 text-left text-xs uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
+                  <tr className="border-b border-neutral-200 dark:border-neutral-800 text-left text-xs uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
                     <th className="pb-2 font-medium">{t("panel.recent.col.survey")}</th>
                     <th className="pb-2 font-medium">{t("panel.recent.col.status")}</th>
                     <th className="pb-2 font-medium">{t("panel.recent.col.responses")}</th>
@@ -170,16 +161,16 @@ export default function PanelPage() {
                         {statusLabel(s.status)}
                       </td>
                       <td className="py-3 pr-4 text-neutral-700 dark:text-neutral-300">
-                        {s.responses.toLocaleString("es")}
+                        {numero(s.responses)}
                       </td>
-                      <td className="py-3 text-neutral-500 dark:text-neutral-400">{formatDate(s.updated_at)}</td>
+                      <td className="py-3 text-neutral-500 dark:text-neutral-400">{fecha(s.updated_at)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           ) : (
-            <p className="py-6 text-center text-sm text-neutral-400 dark:text-neutral-500">
+            <p className="py-6 text-center text-sm text-neutral-500 dark:text-neutral-400">
               {t("panel.recent.empty")}
             </p>
           )}

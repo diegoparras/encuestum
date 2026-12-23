@@ -63,6 +63,7 @@ import { Menu, type MenuItem } from "@/components/ui/menu";
 import { useMe } from "../../../MeContext";
 import { VersionHistoryDialog } from "../../../builder/VersionHistory";
 import { BankDialog, type ElementsToInsert } from "../../../builder/BankDialog";
+import { zonaDelEditor } from "@/utils/tz";
 
 // SurveyJS es pesado: diferimos la vista previa a un chunk perezoso (ssr:false)
 // para que no entre en el bundle inicial del editor. El registro del tipo de
@@ -78,7 +79,7 @@ const LivePreview = dynamic(
 function PreviewLoading() {
   const { t } = useI18n();
   return (
-    <div className="flex h-full items-center justify-center text-sm text-neutral-400 dark:text-neutral-500">
+    <div className="flex h-full items-center justify-center text-sm text-neutral-500 dark:text-neutral-400">
       <Loader2 className="w-4 h-4 animate-spin mr-2" /> {t("builder.page.loadingPreview")}
     </div>
   );
@@ -298,7 +299,7 @@ export default function SurveyEditorPage() {
     setState(loaded.built);
     setStatus(s.status);
     setSlug(s.slug);
-    setTimezone(s.timezone ?? "UTC");
+    setTimezone(zonaDelEditor(s.timezone));
     setLanguage(s.language ?? "es");
     setAccessMode(s.access_mode ?? "public");
     setAccessPin(s.access_pin ?? null);
@@ -636,7 +637,7 @@ export default function SurveyEditorPage() {
 
   if (!state) {
     return (
-      <div className="h-[calc(100dvh-3.5rem-1px)] grid place-items-center text-neutral-400 dark:text-neutral-500 text-sm">
+      <div className="h-[calc(100dvh-3.5rem-1px)] grid place-items-center text-neutral-500 dark:text-neutral-400 text-sm">
         <span className="inline-flex items-center gap-2">
           <Loader2 className="w-4 h-4 animate-spin" /> {t("builder.page.loadingEditor")}
         </span>
@@ -991,7 +992,7 @@ export default function SurveyEditorPage() {
                     }}
                   />
                   {state.questions.length > 0 && (
-                    <p className="border-t border-neutral-100 pt-4 text-xs leading-relaxed text-neutral-400 dark:border-neutral-800 dark:text-neutral-500">
+                    <p className="border-t border-neutral-100 pt-4 text-xs leading-relaxed text-neutral-600 dark:border-neutral-800 dark:text-neutral-400">
                       {t("builder.props.selectQuestionHint")}
                     </p>
                   )}
@@ -1099,7 +1100,7 @@ export default function SurveyEditorPage() {
           aria-label={t("collab.title")}>
           <div className="flex items-center justify-between border-b border-neutral-100 px-4 py-3 dark:border-neutral-800">
             <h2 className="text-sm font-semibold dark:text-neutral-100">{t("collab.title")}</h2>
-            <button onClick={() => setCommentsOpen(false)} aria-label={t("builder.inv.close")} className="text-neutral-400 hover:text-neutral-700">
+            <button onClick={() => setCommentsOpen(false)} aria-label={t("builder.inv.close")} className="text-neutral-600 dark:text-neutral-400 hover:text-neutral-700">
               <X className="h-4 w-4" />
             </button>
           </div>
@@ -1170,7 +1171,7 @@ function ShortcutsDialog({ onClose }: { onClose: () => void }) {
             </div>
           ))}
         </dl>
-        <p className="mt-3 text-xs text-neutral-400">{t("builder.keys.hint")}</p>
+        <p className="mt-3 text-xs text-neutral-500 dark:text-neutral-400">{t("builder.keys.hint")}</p>
       </div>
     </div>
   );

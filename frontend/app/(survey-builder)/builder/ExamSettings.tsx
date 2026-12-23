@@ -9,6 +9,8 @@ import { useI18n } from "@/lib/i18n";
 import { Sparkles } from "lucide-react";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Field, SelectRow, ToggleRow } from "./panelUi";
+import { tinta } from "@/lib/tinta";
+import { readableForeground } from "./model";
 
 export function ExamSettings({
   evaluation,
@@ -134,7 +136,7 @@ export function ExamSettings({
             }}
             className="w-full rounded-md border border-neutral-200 px-2.5 py-2 text-sm outline-none focus:border-neutral-400 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-100"
           />
-          <p className="mt-1 text-[11px] text-neutral-400">{t("builder.exam.timeLimitHint")}</p>
+          <p className="mt-1 text-[11px] text-neutral-500 dark:text-neutral-400">{t("builder.exam.timeLimitHint")}</p>
         </Field>
         <ToggleRow
           label={t("builder.exam.signals")}
@@ -153,7 +155,7 @@ export function ExamSettings({
               <option key={n} value={n}>{t("builder.exam.formsN", { n, letters: "ABCD".slice(0, n).split("").join(", ") })}</option>
             ))}
           </select>
-          <p className="mt-1 text-[11px] text-neutral-400">{t("builder.exam.formsHint")}</p>
+          <p className="mt-1 text-[11px] text-neutral-500 dark:text-neutral-400">{t("builder.exam.formsHint")}</p>
         </Field>
         <GroupsEditor
           questions={questions}
@@ -200,7 +202,7 @@ export function AiGradingSection({
   return (
     <div className="mt-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-3">
       <div className="mb-1 inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-700 dark:text-neutral-300">
-        <Sparkles className="h-3.5 w-3.5" style={{ color: accent }} /> {t("builder.ai.title")}
+        <Sparkles className="h-3.5 w-3.5" style={tinta(accent)} /> {t("builder.ai.title")}
       </div>
 
       <ToggleRow
@@ -240,7 +242,7 @@ export function AiGradingSection({
                         ? "text-white border-transparent"
                         : "border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800"
                     }`}
-                    style={active ? { backgroundColor: accent } : undefined}
+                    style={active ? { backgroundColor: accent, color: readableForeground(accent) } : undefined}
                   >
                     {t(`builder.focus.${f}`)}
                   </button>
@@ -273,7 +275,7 @@ export function AiGradingSection({
         </div>
       )}
 
-      <p className="mt-2 text-[11px] leading-relaxed text-neutral-400 dark:text-neutral-500">
+      <p className="mt-2 text-[11px] leading-relaxed text-neutral-500 dark:text-neutral-400">
         {t("builder.ai.footer")}
       </p>
     </div>
@@ -295,7 +297,7 @@ export function GroupsEditor({
   const conteo: Record<string, number> = {};
   for (const q of questions) if (q.group?.trim()) conteo[q.group.trim()] = (conteo[q.group.trim()] ?? 0) + 1;
   const nombres = Object.keys(conteo).sort();
-  if (!nombres.length) return <p className="text-[11px] text-neutral-400">{t("builder.exam.groupsEmpty")}</p>;
+  if (!nombres.length) return <p className="text-[11px] text-neutral-500 dark:text-neutral-400">{t("builder.exam.groupsEmpty")}</p>;
   return (
     <div>
       <p className="mb-1.5 text-xs font-medium text-neutral-600 dark:text-neutral-300">{t("builder.exam.groups")}</p>

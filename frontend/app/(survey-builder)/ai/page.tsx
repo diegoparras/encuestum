@@ -41,24 +41,11 @@ import { Input, Label, Select } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { useI18n } from "@/lib/i18n";
 import BudgetSection from "./BudgetSection";
+import { useFormato } from "@/lib/formato";
 
 type TFn = (key: string, vars?: Record<string, string | number>) => string;
 
 const ACCENT = "#8faf0e";
-
-function formatDateTime(iso: string): string {
-  try {
-    return new Date(iso).toLocaleString("es", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  } catch {
-    return iso;
-  }
-}
 
 function modelOptionLabel(m: AiModel, t: TFn): string {
   const name = m.name || m.id;
@@ -206,7 +193,7 @@ function ProviderForm({
         <button
           type="button"
           onClick={onCancel}
-          className="text-neutral-400 hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-300"
+          className="text-neutral-500 hover:text-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-300"
           aria-label={t("ai.form.close")}
         >
           <X className="h-4 w-4" />
@@ -227,7 +214,7 @@ function ProviderForm({
             <option value="custom">{t("ai.kind.custom")}</option>
           </Select>
           {editing && (
-            <p className="text-[11px] text-neutral-400 dark:text-neutral-500">
+            <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
               {t("ai.form.kindLocked")}
             </p>
           )}
@@ -254,7 +241,7 @@ function ProviderForm({
           placeholder="https://…/v1"
         />
         {kind !== "custom" && (
-          <p className="text-[11px] text-neutral-400 dark:text-neutral-500">
+          <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
             {t("ai.form.baseUrlAuto")}
           </p>
         )}
@@ -263,7 +250,7 @@ function ProviderForm({
       <div className="space-y-1.5">
         <Label htmlFor="prov-key">
           {t("ai.form.apiKey")}{" "}
-          {editing && <span className="text-neutral-400 dark:text-neutral-500">{t("ai.form.optional")}</span>}
+          {editing && <span className="text-neutral-500 dark:text-neutral-400">{t("ai.form.optional")}</span>}
         </Label>
         <Input
           id="prov-key"
@@ -453,7 +440,7 @@ function ProviderRow({
             </span>
           )}
           {!provider.editable && (
-            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-medium text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400">
+            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-medium text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400">
               {t("ai.row.readOnly")}
             </span>
           )}
@@ -462,7 +449,7 @@ function ProviderRow({
           {KIND_LABEL[provider.kind]} · {t("ai.row.modelLabel")}{" "}
           <span className="font-mono text-neutral-700 dark:text-neutral-300">{provider.model}</span>
         </p>
-        <p className="mt-0.5 text-xs text-neutral-400 dark:text-neutral-500">
+        <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
           {provider.base_url || "—"} · {t("ai.row.key")} {provider.key_hint || "•••"}
         </p>
       </div>
@@ -523,7 +510,7 @@ function ProvidersSection({ isSuperadmin }: { isSuperadmin: boolean }) {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-5 w-5 text-neutral-400 dark:text-neutral-500" />
+          <Sparkles className="h-5 w-5 text-neutral-500 dark:text-neutral-400" />
           <CardTitle>{t("ai.providers.title")}</CardTitle>
         </div>
         {!showForm && !editingId && (
@@ -578,7 +565,7 @@ function ProvidersSection({ isSuperadmin }: { isSuperadmin: boolean }) {
           providers && (
             <div className="py-8 text-center">
               <Sparkles className="mx-auto h-8 w-8 text-neutral-300 dark:text-neutral-600" />
-              <p className="mt-3 text-sm text-neutral-400 dark:text-neutral-500">
+              <p className="mt-3 text-sm text-neutral-500 dark:text-neutral-400">
                 {t("ai.providers.empty")}
               </p>
             </div>
@@ -605,6 +592,7 @@ function StatBox({ label, value }: { label: string; value: string }) {
 }
 
 function UsageSection({ isSuperadmin }: { isSuperadmin: boolean }) {
+  const { fechaHora, numero } = useFormato();
   const { t } = useI18n();
   const [scope, setScope] = useState<ProviderScope>("org");
   const [report, setReport] = useState<UsageReport | null>(null);
@@ -633,7 +621,7 @@ function UsageSection({ isSuperadmin }: { isSuperadmin: boolean }) {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Activity className="h-5 w-5 text-neutral-400 dark:text-neutral-500" />
+          <Activity className="h-5 w-5 text-neutral-500 dark:text-neutral-400" />
           <CardTitle>{t("ai.usage.title")}</CardTitle>
         </div>
         {isSuperadmin && (
@@ -665,7 +653,7 @@ function UsageSection({ isSuperadmin }: { isSuperadmin: boolean }) {
       </CardHeader>
       <CardContent className="space-y-5">
         {loading ? (
-          <div className="flex items-center justify-center py-8 text-neutral-400 dark:text-neutral-500">
+          <div className="flex items-center justify-center py-8 text-neutral-500 dark:text-neutral-400">
             <Loader2 className="h-5 w-5 animate-spin" />
           </div>
         ) : error ? (
@@ -685,11 +673,11 @@ function UsageSection({ isSuperadmin }: { isSuperadmin: boolean }) {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <StatBox
                 label={t("ai.usage.calls")}
-                value={report.totals.calls.toLocaleString("es")}
+                value={numero(report.totals.calls)}
               />
               <StatBox
                 label={t("ai.usage.totalTokens")}
-                value={report.totals.total_tokens.toLocaleString("es")}
+                value={numero(report.totals.total_tokens)}
               />
               <StatBox
                 label={t("ai.usage.approxCost")}
@@ -705,7 +693,7 @@ function UsageSection({ isSuperadmin }: { isSuperadmin: boolean }) {
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[640px] text-sm">
                   <thead>
-                    <tr className="border-b border-neutral-200 text-left text-xs uppercase tracking-wide text-neutral-400 dark:border-neutral-800 dark:text-neutral-500">
+                    <tr className="border-b border-neutral-200 text-left text-xs uppercase tracking-wide text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
                       <th className="pb-2 font-medium">{t("ai.usage.colOperation")}</th>
                       <th className="pb-2 font-medium">{t("ai.usage.colModel")}</th>
                       <th className="pb-2 font-medium">{t("ai.usage.colTokens")}</th>
@@ -723,13 +711,13 @@ function UsageSection({ isSuperadmin }: { isSuperadmin: boolean }) {
                           {r.model}
                         </td>
                         <td className="py-3 pr-4 text-neutral-700 dark:text-neutral-300">
-                          {r.total_tokens.toLocaleString("es")}
+                          {numero(r.total_tokens)}
                         </td>
                         <td className="py-3 pr-4 text-neutral-700 dark:text-neutral-300">
                           {formatCost(r.cost_usd)}
                         </td>
                         <td className="py-3 text-neutral-500 dark:text-neutral-400">
-                          {formatDateTime(r.created_at)}
+                          {fechaHora(r.created_at)}
                         </td>
                       </tr>
                     ))}
@@ -737,7 +725,7 @@ function UsageSection({ isSuperadmin }: { isSuperadmin: boolean }) {
                 </table>
               </div>
             ) : (
-              <p className="py-6 text-center text-sm text-neutral-400 dark:text-neutral-500">
+              <p className="py-6 text-center text-sm text-neutral-500 dark:text-neutral-400">
                 {t("ai.usage.empty")}
               </p>
             )}
@@ -857,7 +845,7 @@ function PricesSection() {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <DollarSign className="h-5 w-5 text-neutral-400 dark:text-neutral-500" />
+          <DollarSign className="h-5 w-5 text-neutral-500 dark:text-neutral-400" />
           <CardTitle>{t("ai.prices.title")}</CardTitle>
         </div>
         {editable && !draft && (
@@ -867,7 +855,7 @@ function PricesSection() {
         )}
       </CardHeader>
       <CardContent className="space-y-4">
-        <p className="text-xs text-neutral-400 dark:text-neutral-500">
+        <p className="text-xs text-neutral-500 dark:text-neutral-400">
           {t("ai.prices.subtitle")}
         </p>
 
@@ -939,7 +927,7 @@ function PricesSection() {
         )}
 
         {loading ? (
-          <div className="flex items-center justify-center py-8 text-neutral-400 dark:text-neutral-500">
+          <div className="flex items-center justify-center py-8 text-neutral-500 dark:text-neutral-400">
             <Loader2 className="h-5 w-5 animate-spin" />
           </div>
         ) : error ? (
@@ -958,7 +946,7 @@ function PricesSection() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[600px] text-sm">
               <thead>
-                <tr className="border-b border-neutral-200 text-left text-xs uppercase tracking-wide text-neutral-400 dark:border-neutral-800 dark:text-neutral-500">
+                <tr className="border-b border-neutral-200 text-left text-xs uppercase tracking-wide text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
                   <th className="pb-2 font-medium">{t("ai.prices.colKind")}</th>
                   <th className="pb-2 font-medium">{t("ai.prices.colModel")}</th>
                   <th className="pb-2 font-medium">{t("ai.prices.colInput")}</th>
@@ -987,7 +975,7 @@ function PricesSection() {
                         className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
                           row.source === "custom"
                             ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
-                            : "bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400"
+                            : "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400"
                         }`}
                       >
                         {row.source === "custom" ? t("ai.prices.sourceCustom") : t("ai.prices.sourceDefault")}
@@ -1028,7 +1016,7 @@ function PricesSection() {
           </div>
         ) : (
           data && (
-            <p className="py-6 text-center text-sm text-neutral-400 dark:text-neutral-500">
+            <p className="py-6 text-center text-sm text-neutral-500 dark:text-neutral-400">
               {t("ai.prices.empty")}
             </p>
           )

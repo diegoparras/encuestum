@@ -41,20 +41,10 @@ import { LoadError, LoadSpinner } from "@/components/LoadError";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/input";
-
-function formatDate(iso: string): string {
-  try {
-    return new Date(iso).toLocaleDateString("es", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
-  } catch {
-    return iso;
-  }
-}
+import { useFormato } from "@/lib/formato";
 
 export default function MembersPage() {
+  const { fecha } = useFormato();
   const { t } = useI18n();
   const roleLabel = (role: Role) => t(`members.role.${role}`);
   const { data, status, error, reload, setData } = useAsyncData(async () => {
@@ -345,7 +335,7 @@ export default function MembersPage() {
     <div className="space-y-8">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100">{t("members.title")}</h1>
-        <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+        <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
           {t("members.subtitle.prefix")}
           <span className="font-medium text-neutral-700 dark:text-neutral-300">{activeOrg?.name}</span>
           {t("members.subtitle.suffix")}
@@ -357,7 +347,7 @@ export default function MembersPage() {
 
       <Card>
         <CardHeader className="flex flex-row items-center gap-2">
-          <Users className="h-5 w-5 text-neutral-400 dark:text-neutral-500" />
+          <Users className="h-5 w-5 text-neutral-600 dark:text-neutral-400" />
           <CardTitle>{t("members.team.title")}</CardTitle>
         </CardHeader>
         <CardContent>
@@ -365,7 +355,7 @@ export default function MembersPage() {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] text-sm">
                 <thead>
-                  <tr className="border-b border-neutral-200 dark:border-neutral-800 text-left text-xs uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
+                  <tr className="border-b border-neutral-200 dark:border-neutral-800 text-left text-xs uppercase tracking-wide text-neutral-600 dark:text-neutral-400">
                     <th className="pb-2 font-medium">{t("members.team.col.member")}</th>
                     <th className="pb-2 font-medium">{t("members.team.col.role")}</th>
                     <th className="pb-2 font-medium">{t("members.team.col.since")}</th>
@@ -382,13 +372,13 @@ export default function MembersPage() {
                           <div className="font-medium text-neutral-900 dark:text-neutral-100">
                             {m.name?.trim() || m.email}
                             {isSelf && (
-                              <span className="ml-2 rounded bg-neutral-100 dark:bg-neutral-800 px-1.5 py-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+                              <span className="ml-2 rounded bg-neutral-100 dark:bg-neutral-800 px-1.5 py-0.5 text-xs text-neutral-600 dark:text-neutral-400">
                                 {t("members.you")}
                               </span>
                             )}
                           </div>
                           {m.name?.trim() && (
-                            <div className="text-xs text-neutral-400 dark:text-neutral-500">{m.email}</div>
+                            <div className="text-xs text-neutral-600 dark:text-neutral-400">{m.email}</div>
                           )}
                         </td>
                         <td className="py-3 pr-4">
@@ -415,8 +405,8 @@ export default function MembersPage() {
                             <ScopeEditor orgId={me.active_org_id} member={m} />
                           )}
                         </td>
-                        <td className="py-3 pr-4 text-neutral-500 dark:text-neutral-400">
-                          {formatDate(m.joined_at)}
+                        <td className="py-3 pr-4 text-neutral-600 dark:text-neutral-400">
+                          {fecha(m.joined_at)}
                         </td>
                         <td className="py-3 text-right">
                           {(canManage || isSelf) && (
@@ -443,7 +433,7 @@ export default function MembersPage() {
               </table>
             </div>
           ) : (
-            <p className="py-6 text-center text-sm text-neutral-400 dark:text-neutral-500">
+            <p className="py-6 text-center text-sm text-neutral-600 dark:text-neutral-400">
               {t("members.team.empty")}
             </p>
           )}
@@ -453,7 +443,7 @@ export default function MembersPage() {
       {/* Subdomain */}
       <Card>
         <CardHeader className="flex flex-row items-center gap-2">
-          <Globe className="h-5 w-5 text-neutral-400 dark:text-neutral-500" />
+          <Globe className="h-5 w-5 text-neutral-600 dark:text-neutral-400" />
           <CardTitle>{t("members.subdomain.title")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -479,7 +469,7 @@ export default function MembersPage() {
                       className={me?.base_domain ? "rounded-r-none" : ""}
                     />
                     {me?.base_domain && (
-                      <span className="inline-flex select-none items-center rounded-r-lg border border-l-0 border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 px-3 text-sm text-neutral-500 dark:text-neutral-400">
+                      <span className="inline-flex select-none items-center rounded-r-lg border border-l-0 border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 px-3 text-sm text-neutral-600 dark:text-neutral-400">
                         .{me.base_domain}
                       </span>
                     )}
@@ -507,11 +497,11 @@ export default function MembersPage() {
                 </div>
               </form>
               {!me?.base_domain && (
-                <p className="text-xs text-amber-600">
+                <p className="text-xs text-amber-700 dark:text-amber-400">
                   {t("members.subdomain.envHint.prefix")}<code>ENCUESTUM_BASE_DOMAIN</code>{t("members.subdomain.envHint.suffix")}
                 </p>
               )}
-              <p className="text-xs text-neutral-400 dark:text-neutral-500">
+              <p className="text-xs text-neutral-600 dark:text-neutral-400">
                 {t("members.subdomain.help")}
               </p>
             </>
@@ -524,7 +514,7 @@ export default function MembersPage() {
               </span>
             </p>
           ) : (
-            <p className="text-sm text-neutral-400 dark:text-neutral-500">
+            <p className="text-sm text-neutral-500 dark:text-neutral-400">
               {t("members.subdomain.none")}
             </p>
           )}
@@ -535,7 +525,7 @@ export default function MembersPage() {
       {canManage && (
         <Card>
           <CardHeader className="flex flex-row items-center gap-2">
-            <UserPlus className="h-5 w-5 text-neutral-400 dark:text-neutral-500" />
+            <UserPlus className="h-5 w-5 text-neutral-500 dark:text-neutral-400" />
             <CardTitle>{t("members.add.title")}</CardTitle>
           </CardHeader>
           <CardContent>
@@ -576,7 +566,7 @@ export default function MembersPage() {
                 {t("members.add.submit")}
               </Button>
             </form>
-            <p className="mt-2 text-xs text-neutral-400 dark:text-neutral-500">
+            <p className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
               {t("members.add.hint")}
             </p>
           </CardContent>
@@ -587,7 +577,7 @@ export default function MembersPage() {
       {canManage && (
         <Card>
           <CardHeader className="flex flex-row items-center gap-2">
-            <Mail className="h-5 w-5 text-neutral-400 dark:text-neutral-500" />
+            <Mail className="h-5 w-5 text-neutral-500 dark:text-neutral-400" />
             <CardTitle>{t("members.invitations.title")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -628,12 +618,12 @@ export default function MembersPage() {
                 {t("members.invite.submit")}
               </Button>
             </form>
-            <p className="-mt-4 text-xs text-neutral-400 dark:text-neutral-500">
+            <p className="-mt-4 text-xs text-neutral-500 dark:text-neutral-400">
               {t("members.invite.hint")}
             </p>
 
             <div className="border-t border-neutral-100 dark:border-neutral-800 pt-4">
-              <h3 className="mb-3 text-xs font-medium uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
+              <h3 className="mb-3 text-xs font-medium uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
                 {t("members.invitations.pending")}
               </h3>
               {invitations && invitations.length > 0 ? (
@@ -649,10 +639,10 @@ export default function MembersPage() {
                           <p className="truncate font-medium text-neutral-900 dark:text-neutral-100">
                             {inv.email}
                           </p>
-                          <p className="text-xs text-neutral-400 dark:text-neutral-500">
+                          <p className="text-xs text-neutral-500 dark:text-neutral-400">
                             {t("members.invitations.meta", {
                               role: roleLabel(inv.role),
-                              date: formatDate(inv.created_at),
+                              date: fecha(inv.created_at),
                             })}
                           </p>
                         </div>
@@ -687,7 +677,7 @@ export default function MembersPage() {
                   })}
                 </ul>
               ) : (
-                <p className="py-4 text-center text-sm text-neutral-400 dark:text-neutral-500">
+                <p className="py-4 text-center text-sm text-neutral-500 dark:text-neutral-400">
                   {t("members.invitations.empty")}
                 </p>
               )}
@@ -699,7 +689,7 @@ export default function MembersPage() {
       {/* Organizations */}
       <Card>
         <CardHeader className="flex flex-row items-center gap-2">
-          <Building2 className="h-5 w-5 text-neutral-400 dark:text-neutral-500" />
+          <Building2 className="h-5 w-5 text-neutral-500 dark:text-neutral-400" />
           <CardTitle>{t("members.orgs.title")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -713,10 +703,10 @@ export default function MembersPage() {
                 >
                   <div className="min-w-0">
                     <p className="truncate font-medium text-neutral-900 dark:text-neutral-100">{org.name}</p>
-                    <p className="text-xs text-neutral-400 dark:text-neutral-500">{roleLabel(org.role)}</p>
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400">{roleLabel(org.role)}</p>
                   </div>
                   {isActive ? (
-                    <span className="inline-flex items-center gap-1 text-sm font-medium text-primary">
+                    <span className="inline-flex items-center gap-1 text-sm font-medium text-[#5d7109] dark:text-primary">
                       <Check className="h-4 w-4" /> {t("members.orgs.active")}
                     </span>
                   ) : (
@@ -781,7 +771,7 @@ function ScopeEditor({ orgId, member }: { orgId: string; member: Member }) {
   }
   return (
     <div className="mt-1 text-xs">
-      <button type="button" onClick={() => setOpen((v) => !v)} className="text-neutral-500 underline-offset-2 hover:underline">
+      <button type="button" onClick={() => setOpen((v) => !v)} className="text-neutral-500 dark:text-neutral-400 underline-offset-2 hover:underline">
         {scope === null ? t("members.scope.all") : t("members.scope.some", { n: scope.length })}
       </button>
       {open && folders && (
@@ -794,7 +784,7 @@ function ScopeEditor({ orgId, member }: { orgId: string; member: Member }) {
           </label>
           {scope !== null && (
             <div className="ml-4 max-h-40 space-y-0.5 overflow-y-auto">
-              {folders.length === 0 && <p className="text-neutral-400">{t("members.scope.noFolders")}</p>}
+              {folders.length === 0 && <p className="text-neutral-500 dark:text-neutral-400">{t("members.scope.noFolders")}</p>}
               {folders.map((f) => (
                 <label key={f.id} className="flex items-center gap-1.5">
                   <input

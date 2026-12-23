@@ -106,7 +106,7 @@ export function DistributionSettings({ surveyId, slug }: { surveyId: string; slu
   if (!loaded)
     return (
       <Tema id="dist" icon={Share2} title={t("builder.dist.title")} summary="…">
-        <Loader2 className="h-4 w-4 animate-spin text-neutral-400" />
+        <Loader2 className="h-4 w-4 animate-spin text-neutral-500 dark:text-neutral-400" />
       </Tema>
     );
 
@@ -152,7 +152,7 @@ export function DistributionSettings({ surveyId, slug }: { surveyId: string; slu
 
       {/* Campos ocultos */}
       <div className="text-xs font-medium text-neutral-600 dark:text-neutral-300">{t("builder.dist.hidden")}</div>
-      <p className="mb-1.5 text-[11px] leading-snug text-neutral-400 dark:text-neutral-500">{t("builder.dist.hiddenHint")}</p>
+      <p className="mb-1.5 text-[11px] leading-snug text-neutral-600 dark:text-neutral-400">{t("builder.dist.hiddenHint")}</p>
       <div className="mb-1.5 flex flex-wrap gap-1">
         {hidden.map((h) => (
           <span key={h} className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 font-mono text-[11px] text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
@@ -161,7 +161,7 @@ export function DistributionSettings({ surveyId, slug }: { surveyId: string; slu
               type="button"
               aria-label={t("builder.dist.removeHidden", { name: h })}
               onClick={() => guardar({ hidden_fields: hidden.filter((x) => x !== h) })}
-              className="text-neutral-400 hover:text-red-600"
+              className="text-neutral-600 dark:text-neutral-400 hover:text-red-600"
             >
               <X className="h-3 w-3" />
             </button>
@@ -181,13 +181,13 @@ export function DistributionSettings({ surveyId, slug }: { surveyId: string; slu
           <Plus className="h-4 w-4" />
         </button>
       </div>
-      {ejemplo && <p className="mt-1 break-all font-mono text-[10px] text-neutral-400 dark:text-neutral-500">{ejemplo}</p>}
+      {ejemplo && <p className="mt-1 break-all font-mono text-[10px] text-neutral-600 dark:text-neutral-400">{ejemplo}</p>}
 
       {/* Cupos */}
       <div className="mt-4 flex items-center gap-1.5 text-xs font-medium text-neutral-600 dark:text-neutral-300">
         <Users2 className="h-3.5 w-3.5" /> {t("builder.dist.quotas")}
       </div>
-      <p className="mb-1.5 text-[11px] leading-snug text-neutral-400 dark:text-neutral-500">{t("builder.dist.quotasHint")}</p>
+      <p className="mb-1.5 text-[11px] leading-snug text-neutral-600 dark:text-neutral-400">{t("builder.dist.quotasHint")}</p>
       <div className="space-y-2">
         {quotas.map((q, i) => {
           const preg = opcionesCupo.find((p) => p.name === q.question);
@@ -207,7 +207,7 @@ export function DistributionSettings({ surveyId, slug }: { surveyId: string; slu
                   type="button"
                   aria-label={t("builder.dist.removeQuota")}
                   onClick={() => guardar({ quotas: quotas.filter((_, j) => j !== i) })}
-                  className="text-neutral-400 hover:text-red-600"
+                  className="text-neutral-600 dark:text-neutral-400 hover:text-red-600"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -231,7 +231,7 @@ export function DistributionSettings({ surveyId, slug }: { surveyId: string; slu
                   className={INPUT}
                 />
               )}
-              <div className="flex items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400">
+              <div className="flex items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-400">
                 {t("builder.dist.quotaLimit")}
                 <input
                   type="number"
@@ -296,7 +296,7 @@ export function DistributionSettings({ surveyId, slug }: { surveyId: string; slu
           <span className="flex items-center gap-1 text-sm font-medium text-neutral-800 dark:text-neutral-200">
             <Link2 className="h-3.5 w-3.5" /> {t("builder.dist.public")}
           </span>
-          <span className="block text-[11px] leading-snug text-neutral-400 dark:text-neutral-500">{t("builder.dist.publicHint")}</span>
+          <span className="block text-[11px] leading-snug text-neutral-500 dark:text-neutral-400">{t("builder.dist.publicHint")}</span>
         </label>
       </div>
       {pub?.enabled && (
@@ -307,7 +307,7 @@ export function DistributionSettings({ surveyId, slug }: { surveyId: string; slu
               type="button"
               aria-label={t("surveys.copy")}
               onClick={() => navigator.clipboard?.writeText(linkPublico).then(() => toast.success(t("surveys.copied")))}
-              className="text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100"
+              className="text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100"
             >
               <Copy className="h-4 w-4" />
             </button>
@@ -316,7 +316,7 @@ export function DistributionSettings({ surveyId, slug }: { surveyId: string; slu
               aria-label={t("builder.dist.regenerate")}
               title={t("builder.dist.regenerate")}
               onClick={() => window.confirm(t("builder.dist.regenerateConfirm")) && guardar({ public_results: { enabled: true, regenerate: true } })}
-              className="text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100"
+              className="text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100"
             >
               <RefreshCw className="h-4 w-4" />
             </button>

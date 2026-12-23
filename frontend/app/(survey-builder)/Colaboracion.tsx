@@ -12,6 +12,7 @@ import { surveyApi, type SurveyComment, type SurveyDetail } from "./surveyApi";
 import { LoadErrorInline } from "@/components/LoadError";
 import { useAsyncData } from "@/lib/useAsyncData";
 import { useI18n } from "@/lib/i18n";
+import { useFormato } from "@/lib/formato";
 
 export function CommentsPanel({
   surveyId,
@@ -21,6 +22,7 @@ export function CommentsPanel({
   /** Para poder comentar una pregunta puntual: [nombre, título]. */
   questions?: { name: string; title: string }[];
 }) {
+  const { fechaHora } = useFormato();
   const { t } = useI18n();
   const { data, setData, status, error, reload } = useAsyncData(() => surveyApi.listComments(surveyId), [surveyId]);
   const [texto, setTexto] = useState("");
@@ -69,16 +71,16 @@ export function CommentsPanel({
       {status === "error" ? (
         <LoadErrorInline message={error} onRetry={reload} />
       ) : status === "loading" ? (
-        <Loader2 className="h-4 w-4 animate-spin text-neutral-400" />
+        <Loader2 className="h-4 w-4 animate-spin text-neutral-500 dark:text-neutral-400" />
       ) : lista.length === 0 ? (
-        <p className="text-sm text-neutral-400">{t("collab.empty")}</p>
+        <p className="text-sm text-neutral-500 dark:text-neutral-400">{t("collab.empty")}</p>
       ) : (
         <ul className="space-y-2">
           {lista.map((c) => (
             <li key={c.id} className={`rounded-lg border border-neutral-200 p-3 text-sm dark:border-neutral-800 ${c.resolved ? "opacity-60" : ""}`}>
-              <div className="mb-1 flex items-center gap-2 text-xs text-neutral-400">
+              <div className="mb-1 flex items-center gap-2 text-xs text-neutral-600 dark:text-neutral-400">
                 <span className="font-medium text-neutral-600 dark:text-neutral-300">{c.author}</span>
-                <span>{new Date(c.created_at).toLocaleString()}</span>
+                <span>{fechaHora(c.created_at)}</span>
                 {c.question && (
                   <span className="rounded bg-neutral-100 px-1.5 dark:bg-neutral-800">{titulos[c.question] || c.question}</span>
                 )}
@@ -98,7 +100,7 @@ export function CommentsPanel({
         </ul>
       )}
       {resueltos > 0 && (
-        <button type="button" onClick={() => setVerResueltos((v) => !v)} className="text-xs text-neutral-500 hover:underline">
+        <button type="button" onClick={() => setVerResueltos((v) => !v)} className="text-xs text-neutral-600 dark:text-neutral-400 hover:underline">
           {verResueltos ? t("collab.hideResolved") : t("collab.showResolved", { n: resueltos })}
         </button>
       )}

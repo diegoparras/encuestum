@@ -9,13 +9,11 @@ import { useI18n } from "@/lib/i18n";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/input";
-
-function cuando(iso: string | null) {
-  return iso ? new Date(iso).toLocaleString() : "—";
-}
+import { useFormato } from "@/lib/formato";
 
 /** Claves de la API pública. La clave completa se ve UNA vez, al crearla. */
 export default function ApiKeysSection() {
+  const { fechaHora } = useFormato();
   const { t } = useI18n();
   const { data: keys, setData, status } = useAsyncData(() => ecosystemApi.listKeys(), []);
   const [name, setName] = useState("");
@@ -52,7 +50,7 @@ export default function ApiKeysSection() {
   return (
     <Card>
       <CardHeader className="flex flex-row items-center gap-2">
-        <KeyRound className="h-5 w-5 text-neutral-400 dark:text-neutral-500" />
+        <KeyRound className="h-5 w-5 text-neutral-500 dark:text-neutral-400" />
         <CardTitle>{t("integrations.api.title")}</CardTitle>
         <a
           href={ecosystemApi.docsUrl()}
@@ -112,22 +110,22 @@ export default function ApiKeysSection() {
           <ul className="divide-y divide-neutral-100 dark:divide-neutral-800">
             {keys.map((k) => (
               <li key={k.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm">
-                <span className={`font-medium ${k.revoked_at ? "text-neutral-400 line-through" : "text-neutral-800 dark:text-neutral-200"}`}>
+                <span className={`font-medium ${k.revoked_at ? "text-neutral-500 line-through" : "text-neutral-800 dark:text-neutral-200"}`}>
                   {k.name}
                 </span>
                 <code className="font-mono text-xs text-neutral-500 dark:text-neutral-400">{k.prefix}</code>
                 <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
                   {t(`integrations.api.scope.${k.scope}`)}
                 </span>
-                <span className="text-xs text-neutral-400 dark:text-neutral-500">
+                <span className="text-xs text-neutral-500 dark:text-neutral-400">
                   {k.revoked_at
-                    ? t("integrations.api.revoked", { when: cuando(k.revoked_at) })
-                    : t("integrations.api.lastUsed", { when: cuando(k.last_used_at) })}
+                    ? t("integrations.api.revoked", { when: fechaHora(k.revoked_at) })
+                    : t("integrations.api.lastUsed", { when: fechaHora(k.last_used_at) })}
                 </span>
                 {!k.revoked_at && (
                   <button
                     onClick={() => revocar(k)}
-                    className="ml-auto text-neutral-400 hover:text-red-600 dark:hover:text-red-400"
+                    className="ml-auto text-neutral-500 dark:text-neutral-400 hover:text-red-600 dark:hover:text-red-400"
                     aria-label={t("integrations.api.revoke")}
                     title={t("integrations.api.revoke")}
                   >

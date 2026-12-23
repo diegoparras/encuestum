@@ -132,14 +132,14 @@ export default function MoodleSection() {
   return (
     <Card>
       <CardHeader className="flex flex-row items-center gap-2">
-        <GraduationCap className="h-5 w-5 text-neutral-400 dark:text-neutral-500" />
+        <GraduationCap className="h-5 w-5 text-neutral-600 dark:text-neutral-400" />
         <CardTitle>{t("integrations.moodle.title")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         {/* La línea que hace elegir: qué cambia entre una conexión y la otra.
             Va ANTES de las pestañas porque si va adentro de una de ellas, sólo
             la lee quien ya eligió. */}
-        <p className="text-sm text-neutral-500 dark:text-neutral-400">
+        <p className="text-sm text-neutral-600 dark:text-neutral-400">
           {t("integrations.moodle.chooseHint")}
         </p>
 
@@ -314,14 +314,14 @@ function PanelLti() {
   return (
     <>
       <div className="space-y-4">
-        <p className="text-sm text-neutral-500 dark:text-neutral-400">
+        <p className="text-sm text-neutral-600 dark:text-neutral-400">
           {t("integrations.moodle.subtitle")}
         </p>
 
         {plataformas.length === 0 ? (
           // Estado 2: prendido pero sin ningún LMS conectado.
           <div className="rounded-lg border border-dashed border-neutral-300 px-4 py-8 text-center dark:border-neutral-700">
-            <p className="text-sm text-neutral-500 dark:text-neutral-400">
+            <p className="text-sm text-neutral-600 dark:text-neutral-400">
               {t("integrations.moodle.empty")}
             </p>
             <Button className="mt-4" disabled={generando} onClick={onGenerar}>
@@ -345,11 +345,11 @@ function PanelLti() {
                       <p className="truncate font-medium text-neutral-900 dark:text-neutral-100">
                         {p.name?.trim() || dominio(p.issuer)}
                       </p>
-                      <p className="mt-0.5 truncate text-xs text-neutral-400 dark:text-neutral-500">
+                      <p className="mt-0.5 truncate text-xs text-neutral-600 dark:text-neutral-400">
                         {dominio(p.issuer)} ·{" "}
                         {t("integrations.moodle.list.connectedOn", { date: fecha(p.created_at) })}
                       </p>
-                      <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+                      <p className="mt-1 text-xs text-neutral-600 dark:text-neutral-400">
                         {t(claveSegunCantidad("integrations.moodle.list.activities", p.activities),
                            { count: p.activities })} ·{" "}
                         {t(claveSegunCantidad("integrations.moodle.list.responses", p.responses),
@@ -388,7 +388,7 @@ function PanelLti() {
                           {errorLinks[p.id]}
                         </p>
                       ) : (links[p.id]?.length ?? 0) === 0 ? (
-                        <p className="py-4 text-center text-sm text-neutral-400 dark:text-neutral-500">
+                        <p className="py-4 text-center text-sm text-neutral-600 dark:text-neutral-400">
                           {t("integrations.moodle.links.empty")}
                         </p>
                       ) : (
@@ -396,7 +396,7 @@ function PanelLti() {
                           {links[p.id]!.map((l) => (
                             <li key={l.id} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
                               <div className="flex flex-wrap items-center gap-2">
-                                <Link2 className="h-4 w-4 shrink-0 text-neutral-400 dark:text-neutral-500" />
+                                <Link2 className="h-4 w-4 shrink-0 text-neutral-600 dark:text-neutral-400" />
                                 <span className="font-medium text-neutral-900 dark:text-neutral-100">
                                   {l.survey_title}
                                 </span>
@@ -407,7 +407,7 @@ function PanelLti() {
                                   </span>
                                 )}
                               </div>
-                              <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                              <p className="text-xs text-neutral-600 dark:text-neutral-400">
                                 {l.context_title?.trim()
                                   ? t("integrations.moodle.links.course", { title: l.context_title })
                                   : t("integrations.moodle.links.noCourse")}{" "}
@@ -472,7 +472,7 @@ function PanelLti() {
               botones: quien no es admin del sitio de Moodle puede pasarse
               media hora peleando con el registro dinámico sin saber que nunca
               iba a andar para él. */}
-          <p className="text-xs text-neutral-400 dark:text-neutral-500">
+          <p className="text-xs text-neutral-500 dark:text-neutral-400">
             {t("integrations.moodle.manual.which")}
           </p>
         </div>
@@ -505,7 +505,7 @@ function PanelLti() {
                 {t("integrations.moodle.link.copy")}
               </Button>
             </div>
-            <p className="text-xs text-amber-600 dark:text-amber-500">
+            <p className="text-xs text-amber-700 dark:text-amber-500">
               {t("integrations.moodle.link.expires")}
             </p>
             <Button variant="ghost" size="sm" onClick={() => setRegistro(null)}>
