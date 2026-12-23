@@ -13,9 +13,19 @@
  * ahí hay que usar la forma explícita `{ "value": "arg", "text": "Argentina" }`,
  * que es la que genera el editor visual de todos modos.
  */
-import { Serializer, settings, type SurveyModel } from "survey-core";
+import { Serializer, settings, SurveyModel } from "survey-core";
+import { limpiarHtml } from "./htmlSeguro";
 
 settings.itemValueSeparator = "";
+
+// Todo el HTML que muestra SurveyJS (elementos `html`, pantalla final, "ya
+// respondiste", cargando) pasa por acá. Se limpia al SALIR, con las respuestas
+// ya intercaladas: `{pregunta}` en ese HTML se reemplaza sin escapar, y la
+// respuesta puede venir de la URL.
+const procesarHtml = SurveyModel.prototype.processHtml;
+SurveyModel.prototype.processHtml = function (this: SurveyModel, html: string, reason?: string) {
+  return limpiarHtml(procesarHtml.call(this, html, reason));
+};
 
 // Las escalas (0 a 10, estrellas…) siempre como botones. Por defecto SurveyJS
 // las convierte en un desplegable cuando no entran en una línea: en el celular,

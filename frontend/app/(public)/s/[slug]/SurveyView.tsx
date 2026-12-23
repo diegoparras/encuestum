@@ -470,7 +470,6 @@ export default function SurveyView({ slug }: { slug: string }) {
         "email",
         "code",
         "access_token",
-        "fastapiUrl",
         "embed",
         "redirect_url",
       ]);

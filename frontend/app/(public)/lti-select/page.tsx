@@ -108,6 +108,8 @@ export default function LtiSelect() {
     });
     if (!r.ok) throw new Error(t("public.lti.error.choose"));
     const { action, jwt } = await r.json();
+    // Es un formulario armado a mano: React no frena acá un `javascript:`.
+    if (!/^https?:\/\//i.test(action)) throw new Error(t("public.lti.error.choose"));
     const form = document.createElement("form");
     form.method = "POST";
     form.action = action;

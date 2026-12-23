@@ -13,11 +13,9 @@ export function safeRedirectUrl(url?: string | null): string | null {
   return /^https?:\/\//i.test(trimmed) ? trimmed : null;
 }
 
+/** Sale de la compilación y de ningún otro lado: cuando se podía cambiar desde
+ *  la URL, un link armado hacía cargar una encuesta de otro servidor acá. */
 export function apiBase(): string {
-  if (typeof window !== "undefined") {
-    const param = new URLSearchParams(window.location.search).get("fastapiUrl");
-    if (param) return param;
-  }
   return process.env.NEXT_PUBLIC_API_URL || "";
 }
 
