@@ -18,8 +18,8 @@ import { ImageChoicesEditor } from "./ImageChoicesEditor";
 import { GradingSection } from "./GradingSection";
 import { AssetPicker } from "./AssetPicker";
 import { utcToLocalInput, localInputToUtc, tzLabel } from "@/utils/tz";
-import { ArrowLeft, Film, GitBranch, Plus, Trash2 } from "lucide-react";
-import { SectionTitle, Section, Field, ToggleRow } from "./panelUi";
+import { ArrowLeft, CalendarClock, Film, Flag, GitBranch, GraduationCap, Image as ImageIcon, MoreHorizontal, Palette, Plus, Settings2, Trash2 } from "lucide-react";
+import { SectionTitle, Field, resumen, Tema, ToggleRow } from "./panelUi";
 import { ExamSettings } from "./ExamSettings";
 
 interface Props {
@@ -87,14 +87,33 @@ export function PropertiesPanel({
   accent,
   surveyId,
 }: Props) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   // Fechas en la zona horaria fija del servidor (ENCUESTUM_TIMEZONE).
   const toDateInput = (iso: string | null) => utcToLocalInput(iso, timezone);
   const fromDateInput = (v: string) => localInputToUtc(v, timezone);
+  const fecha = (iso: string) => {
+    try {
+      return new Intl.DateTimeFormat(lang, {
+        day: "numeric",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: timezone,
+      }).format(new Date(iso));
+    } catch {
+      return iso.slice(0, 10);
+    }
+  };
   if (!question) {
     return (
-      <div className="p-5">
+      <div className="px-5 pt-5">
         <SectionTitle>{t("builder.props.surveySettings")}</SectionTitle>
+        <Tema
+          id="general"
+          icon={Settings2}
+          title={t("builder.topic.general")}
+          summary={resumen(`/s/${slug}`, t(onePerPage ? "builder.props.onePerPage" : "builder.sum.allTogether"))}
+        >
         <Field label={t("builder.props.descriptionOptional")}>
           <textarea
             value={description}
@@ -121,9 +140,21 @@ export function PropertiesPanel({
             onChange={(v) => onSurveyChange({ showProgress: v })}
           />
         )}
+        </Tema>
 
-        <div className="mt-5 border-t border-neutral-100 dark:border-neutral-800 pt-4">
-          <Section id="schedule" title={t("builder.props.schedule")}>
+          <Tema
+            id="schedule"
+            icon={CalendarClock}
+            title={t("builder.props.schedule")}
+            summary={
+              resumen(
+                opensAt && t("builder.sum.opens", { d: fecha(opensAt) }),
+                closesAt && t("builder.sum.closes", { d: fecha(closesAt) }),
+                !!maxResponses && t("builder.sum.max", { n: maxResponses }),
+                !!maxAttempts && t("builder.sum.attempts", { n: maxAttempts })
+              ) || t("builder.sum.always")
+            }
+          >
           <Field label={`${t("builder.props.openOnDate")} (${tzLabel(timezone)})`}>
             <input
               type="datetime-local"
@@ -180,11 +211,17 @@ export function PropertiesPanel({
           <p className="text-xs text-neutral-400 dark:text-neutral-500">
             {t("builder.props.scheduleHint")}
           </p>
-          </Section>
-        </div>
+          </Tema>
 
-        <div className="mt-5 border-t border-neutral-100 dark:border-neutral-800 pt-4">
-          <Section id="onFinish" title={t("builder.props.onFinish")}>
+          <Tema
+            id="onFinish"
+            icon={Flag}
+            title={t("builder.props.onFinish")}
+            summary={resumen(
+              t(thankyouMessage.trim() ? "builder.sum.customMsg" : "builder.sum.defaultMsg"),
+              redirectUrl.trim() && t("builder.sum.redirects", { url: redirectUrl.trim().replace(/^https?:\/\//, "") })
+            )}
+          >
           <Field label={t("builder.props.thankYouMessage")}>
             <textarea
               value={thankyouMessage}
@@ -221,19 +258,29 @@ export function PropertiesPanel({
           <p className="-mt-2 text-xs text-neutral-400 dark:text-neutral-500">
             {t("builder.props.redirectHint")}
           </p>
-          </Section>
-        </div>
+          </Tema>
 
-        <ExamSettings
-          evaluation={evaluation}
-          onChange={onEvaluationChange}
-          accent={accent}
-          questions={questions}
-        />
-
-        <p className="mt-6 text-xs text-neutral-400 dark:text-neutral-500 leading-relaxed">
-          {t("builder.props.selectQuestionHint")}
-        </p>
+        <Tema
+          id="exam"
+          icon={GraduationCap}
+          title={t("builder.page.exam")}
+          summary={
+            evaluation.enabled
+              ? resumen(
+                  t("builder.sum.pass", { n: evaluation.passingScore }),
+                  !!evaluation.integrity.timeLimitSec &&
+                    t("builder.sum.minutes", { n: Math.round(evaluation.integrity.timeLimitSec / 60) })
+                )
+              : t("builder.sum.off")
+          }
+        >
+          <ExamSettings
+            evaluation={evaluation}
+            onChange={onEvaluationChange}
+            accent={accent}
+            questions={questions}
+          />
+        </Tema>
       </div>
     );
   }
@@ -275,7 +322,7 @@ export function PropertiesPanel({
   const showPlaceholder = q.type === "text" || q.type === "email" || q.type === "comment";
 
   return (
-    <div className="p-5">
+    <div className="px-5 pb-6 pt-4">
       {onBack && <BackToSurvey onBack={onBack} label={t("builder.props.backToSurvey")} />}
       <SectionTitle>{t(`builder.qtype.${q.type}`)}</SectionTitle>
 
@@ -296,116 +343,6 @@ export function PropertiesPanel({
           className="w-full rounded-md border border-neutral-200 px-2.5 py-2 text-sm outline-none focus:border-neutral-400 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-100 dark:placeholder:text-neutral-500"
         />
       </Field>
-
-      <Field label={t("builder.props.questionImage")}>
-        <AssetPicker
-          kind="image"
-          value={q.imageUrl}
-          onChange={(url) => onQuestionChange({ imageUrl: url })}
-        />
-      </Field>
-
-      <VideoSection
-        videoUrl={q.videoUrl}
-        onChange={(videoUrl) => onQuestionChange({ videoUrl })}
-      />
-
-      {/* Estilo SOLO de esta pregunta (pisa el diseño general) */}
-      <div className="mt-1 mb-4 rounded-lg border border-neutral-100 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-900/60 p-3">
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
-          {t("builder.props.styleThisQuestion")}
-        </p>
-
-        <Field label={t("builder.props.alignment")}>
-          <div className="grid grid-cols-3 gap-2">
-            {(
-              [
-                { value: undefined, label: t("builder.props.alignGeneral") },
-                { value: "left", label: t("builder.props.alignLeft") },
-                { value: "center", label: t("builder.props.alignCenter") },
-              ] as const
-            ).map((opt) => {
-              const active = q.align === opt.value;
-              return (
-                <button
-                  key={opt.label}
-                  type="button"
-                  onClick={() => onQuestionChange({ align: opt.value })}
-                  className={`rounded-md border px-2 py-1.5 text-xs font-medium transition-colors ${
-                    active
-                      ? "border-[#8faf0e] bg-[#8faf0e0a] text-neutral-800 dark:text-neutral-200"
-                      : "border-neutral-200 dark:border-neutral-800 text-neutral-500 dark:text-neutral-400 hover:border-neutral-300 dark:hover:border-neutral-700"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
-        </Field>
-
-        <ToggleRow
-          label={t("builder.props.customTransparency")}
-          hint={t("builder.props.customTransparencyHint")}
-          checked={q.boxOpacity != null}
-          onChange={(v) => onQuestionChange({ boxOpacity: v ? 0 : undefined })}
-        />
-        {q.boxOpacity != null && (
-          <div className="mt-2">
-            <div className="mb-1 flex items-center justify-between text-xs text-neutral-600 dark:text-neutral-300">
-              <span>{t("builder.props.boxOpacity")}</span>
-              <span className="tabular-nums text-neutral-400 dark:text-neutral-500">
-                {Math.round((q.boxOpacity ?? 0) * 100)}%
-              </span>
-            </div>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={Math.round((q.boxOpacity ?? 0) * 100)}
-              onChange={(e) =>
-                onQuestionChange({ boxOpacity: Number(e.target.value) / 100 })
-              }
-              className="w-full accent-[#8faf0e]"
-            />
-            <p className="mt-1 text-[11px] leading-relaxed text-neutral-400 dark:text-neutral-500">
-              {t("builder.props.boxOpacityHint")}
-            </p>
-          </div>
-        )}
-      </div>
-
-      {showPlaceholder && (
-        <Field label={t("builder.props.placeholderExample")}>
-          <input
-            value={q.placeholder ?? ""}
-            onChange={(e) => onQuestionChange({ placeholder: e.target.value })}
-            className="w-full rounded-md border border-neutral-200 px-2.5 py-2 text-sm outline-none focus:border-neutral-400 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-100 dark:placeholder:text-neutral-500"
-          />
-        </Field>
-      )}
-
-      {(q.type === "text" || q.type === "comment") && (
-        <Field label={t("builder.props.maxChars")}>
-          <input
-            type="number"
-            min={1}
-            value={q.maxLength ?? ""}
-            placeholder={t("builder.props.noLimit")}
-            onChange={(e) =>
-              onQuestionChange({
-                maxLength: e.target.value
-                  ? Math.max(1, parseInt(e.target.value, 10) || 1)
-                  : undefined,
-              })
-            }
-            className="w-full rounded-md border border-neutral-200 px-2.5 py-2 text-sm outline-none focus:border-neutral-400 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-100 dark:placeholder:text-neutral-500"
-          />
-          <p className="mt-1 text-xs text-neutral-400 dark:text-neutral-500">
-            {t("builder.props.maxCharsHint")}
-          </p>
-        </Field>
-      )}
 
       {q.type === "imagepicker" ? (
         <>
@@ -629,22 +566,112 @@ export function PropertiesPanel({
         onChange={(v) => onQuestionChange({ isRequired: v })}
       />
 
-      {evaluation.enabled && (
-        <Field label={t("builder.exam.group")}>
-          <input
-            value={q.group ?? ""}
-            onChange={(e) => onQuestionChange({ group: e.target.value || undefined })}
-            placeholder={t("builder.exam.groupPlaceholder")}
-            className="w-full rounded-md border border-neutral-200 px-2.5 py-2 text-sm outline-none focus:border-neutral-400 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-100"
-          />
-        </Field>
-      )}
-
       {/* Firma, consentimiento y teléfono no tienen "respuesta correcta". */}
       {evaluation.enabled && !["signature", "consent", "phone"].includes(q.type) && (
         <GradingSection question={q} accent={accent} onChange={onQuestionChange} surveyId={surveyId} />
       )}
 
+      {/* Lo principal queda arriba. Lo demás se usa de vez en cuando: va plegado,
+          con lo que tenga configurado a la vista. */}
+      <div className="mt-5">
+        <Tema
+          id="media"
+          icon={ImageIcon}
+          title={t("builder.group.media")}
+          summary={
+            resumen(q.imageUrl && t("builder.sum.image"), q.videoUrl && t("builder.sum.video")) ||
+            t("builder.sum.noMedia")
+          }
+        >
+      <Field label={t("builder.props.questionImage")}>
+        <AssetPicker
+          kind="image"
+          value={q.imageUrl}
+          onChange={(url) => onQuestionChange({ imageUrl: url })}
+        />
+      </Field>
+
+      <VideoSection
+        videoUrl={q.videoUrl}
+        onChange={(videoUrl) => onQuestionChange({ videoUrl })}
+      />
+        </Tema>
+
+        {/* Estilo SOLO de esta pregunta (pisa el diseño general) */}
+        <Tema
+          id="style"
+          icon={Palette}
+          title={t("builder.props.styleThisQuestion")}
+          summary={t(q.align || q.boxOpacity != null ? "builder.design.custom" : "builder.sum.likeDesign")}
+        >
+        <Field label={t("builder.props.alignment")}>
+          <div className="grid grid-cols-3 gap-2">
+            {(
+              [
+                { value: undefined, label: t("builder.props.alignGeneral") },
+                { value: "left", label: t("builder.props.alignLeft") },
+                { value: "center", label: t("builder.props.alignCenter") },
+              ] as const
+            ).map((opt) => {
+              const active = q.align === opt.value;
+              return (
+                <button
+                  key={opt.label}
+                  type="button"
+                  onClick={() => onQuestionChange({ align: opt.value })}
+                  className={`rounded-md border px-2 py-1.5 text-xs font-medium transition-colors ${
+                    active
+                      ? "border-[#8faf0e] bg-[#8faf0e0a] text-neutral-800 dark:text-neutral-200"
+                      : "border-neutral-200 dark:border-neutral-800 text-neutral-500 dark:text-neutral-400 hover:border-neutral-300 dark:hover:border-neutral-700"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </Field>
+
+        <ToggleRow
+          label={t("builder.props.customTransparency")}
+          hint={t("builder.props.customTransparencyHint")}
+          checked={q.boxOpacity != null}
+          onChange={(v) => onQuestionChange({ boxOpacity: v ? 0 : undefined })}
+        />
+        {q.boxOpacity != null && (
+          <div className="mt-2">
+            <div className="mb-1 flex items-center justify-between text-xs text-neutral-600 dark:text-neutral-300">
+              <span>{t("builder.props.boxOpacity")}</span>
+              <span className="tabular-nums text-neutral-400 dark:text-neutral-500">
+                {Math.round((q.boxOpacity ?? 0) * 100)}%
+              </span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={Math.round((q.boxOpacity ?? 0) * 100)}
+              onChange={(e) =>
+                onQuestionChange({ boxOpacity: Number(e.target.value) / 100 })
+              }
+              className="w-full accent-[#8faf0e]"
+            />
+            <p className="mt-1 text-[11px] leading-relaxed text-neutral-400 dark:text-neutral-500">
+              {t("builder.props.boxOpacityHint")}
+            </p>
+          </div>
+        )}
+        </Tema>
+
+        <Tema
+          id="logic"
+          icon={GitBranch}
+          title={t("builder.group.logic")}
+          summary={resumen(
+            t(q.visibilityRule ? "builder.sum.conditional" : "builder.sum.alwaysVisible"),
+            !!q.branching?.length && t("builder.sum.jumps", { n: q.branching.length })
+          )}
+        >
       <VisibilitySection
         question={q}
         questions={questions}
@@ -656,11 +683,61 @@ export function PropertiesPanel({
         questions={questions}
         onQuestionChange={onQuestionChange}
       />
+        </Tema>
 
-      <details className="mt-4 group">
-        <summary className="cursor-pointer text-xs font-medium text-neutral-400 dark:text-neutral-500 hover:text-neutral-600 dark:hover:text-neutral-300 select-none">
-          {t("builder.props.advanced")}
-        </summary>
+        <Tema
+          id="more"
+          icon={MoreHorizontal}
+          title={t("builder.page.more")}
+          summary={resumen(
+            !!q.maxLength && t("builder.sum.maxChars", { n: q.maxLength }),
+            evaluation.enabled && q.group,
+            t("builder.sum.key", { k: q.name })
+          )}
+        >
+      {showPlaceholder && (
+        <Field label={t("builder.props.placeholderExample")}>
+          <input
+            value={q.placeholder ?? ""}
+            onChange={(e) => onQuestionChange({ placeholder: e.target.value })}
+            className="w-full rounded-md border border-neutral-200 px-2.5 py-2 text-sm outline-none focus:border-neutral-400 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-100 dark:placeholder:text-neutral-500"
+          />
+        </Field>
+      )}
+
+      {(q.type === "text" || q.type === "comment") && (
+        <Field label={t("builder.props.maxChars")}>
+          <input
+            type="number"
+            min={1}
+            value={q.maxLength ?? ""}
+            placeholder={t("builder.props.noLimit")}
+            onChange={(e) =>
+              onQuestionChange({
+                maxLength: e.target.value
+                  ? Math.max(1, parseInt(e.target.value, 10) || 1)
+                  : undefined,
+              })
+            }
+            className="w-full rounded-md border border-neutral-200 px-2.5 py-2 text-sm outline-none focus:border-neutral-400 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-100 dark:placeholder:text-neutral-500"
+          />
+          <p className="mt-1 text-xs text-neutral-400 dark:text-neutral-500">
+            {t("builder.props.maxCharsHint")}
+          </p>
+        </Field>
+      )}
+
+      {evaluation.enabled && (
+        <Field label={t("builder.exam.group")}>
+          <input
+            value={q.group ?? ""}
+            onChange={(e) => onQuestionChange({ group: e.target.value || undefined })}
+            placeholder={t("builder.exam.groupPlaceholder")}
+            className="w-full rounded-md border border-neutral-200 px-2.5 py-2 text-sm outline-none focus:border-neutral-400 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-100"
+          />
+        </Field>
+      )}
+
         <Field label={t("builder.props.keyVariable")}>
           <input
             value={q.name}
@@ -672,7 +749,8 @@ export function PropertiesPanel({
             className="w-full rounded-md border border-neutral-200 px-2.5 py-2 text-sm font-mono outline-none focus:border-neutral-400 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-100 dark:placeholder:text-neutral-500"
           />
         </Field>
-      </details>
+        </Tema>
+      </div>
     </div>
   );
 }
@@ -728,7 +806,7 @@ function VisibilitySection({
     : false;
 
   return (
-    <div className="mt-4 rounded-xl border border-neutral-200 dark:border-neutral-800 p-3">
+    <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 px-3 py-1.5">
       <ToggleRow
         label={t("builder.props.visibilityLogic")}
         hint={t("builder.props.visibilityHint")}

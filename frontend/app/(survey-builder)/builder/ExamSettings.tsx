@@ -2,10 +2,12 @@
 
 /** Configuración de examen: integridad, sorteo por grupos, formas y criterios de la IA. */
 
+import { useState } from "react";
 import { AiCriteria, BuilderQuestion, EvaluationSettings, FeedbackTone, RevealMode, Strictness } from "./model";
 import { useI18n } from "@/lib/i18n";
 
 import { Sparkles } from "lucide-react";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { Field, SelectRow, ToggleRow } from "./panelUi";
 
 export function ExamSettings({
@@ -20,25 +22,35 @@ export function ExamSettings({
   questions: BuilderQuestion[];
 }) {
   const { t } = useI18n();
-  if (!evaluation.enabled) {
-    return (
-      <div className="mt-6 rounded-xl border border-dashed border-neutral-200 dark:border-neutral-800 p-3 text-xs text-neutral-400 dark:text-neutral-500">
-        {t("builder.exam.disabledPre")} <span className="font-medium">{t("builder.exam.disabledBold")}</span> {t("builder.exam.disabledPost")}
-      </div>
-    );
-  }
+  const [apagando, setApagando] = useState(false);
   const set = (patch: Partial<EvaluationSettings>) => onChange({ ...evaluation, ...patch });
   const setIntegrity = (patch: Partial<EvaluationSettings["integrity"]>) =>
     onChange({ ...evaluation, integrity: { ...evaluation.integrity, ...patch } });
 
+  const interruptor = (
+    <ToggleRow
+      label={t("builder.exam.isExam")}
+      hint={t("builder.exam.isExamHint")}
+      checked={evaluation.enabled}
+      // Apagarlo cambia lo que ve quien responde: se pregunta antes.
+      onChange={(v) => (v ? set({ enabled: true }) : setApagando(true))}
+    />
+  );
+  if (!evaluation.enabled) return interruptor;
+
   return (
-    <div
-      className="mt-6 rounded-xl border p-3"
-      style={{ borderColor: `${accent}44`, backgroundColor: `${accent}0a` }}
-    >
-      <div className="text-xs font-semibold mb-3" style={{ color: accent }}>
-        {t("builder.exam.evalMode")}
-      </div>
+    <>
+      {interruptor}
+      {apagando && (
+        <ConfirmDialog
+          title={t("builder.exam.offTitle")}
+          text={t("builder.exam.offText")}
+          confirmLabel={t("builder.exam.offConfirm")}
+          onConfirm={() => set({ enabled: false })}
+          onClose={() => setApagando(false)}
+        />
+      )}
+      <div className="mt-3" />
 
       <Field label={t("builder.exam.whenResult")}>
         <select
@@ -151,7 +163,7 @@ export function ExamSettings({
       </div>
 
       <AiGradingSection evaluation={evaluation} onChange={onChange} accent={accent} />
-    </div>
+    </>
   );
 }
 

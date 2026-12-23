@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Globe, KeyRound, Users, Loader2, Eye, EyeOff, Settings2, Bell } from "lucide-react";
+import { Globe, KeyRound, Users, Loader2, Eye, EyeOff, Settings2, Bell, BarChart3, DoorOpen } from "lucide-react";
 import { toast } from "sonner";
 import {
   surveyApi,
@@ -12,6 +12,7 @@ import { readableForeground } from "./model";
 import { InviteesManager } from "./InviteesManager";
 import { PrivacySettings } from "./PrivacySettings";
 import { DistributionSettings } from "./DistributionSettings";
+import { resumen, Tema } from "./panelUi";
 import { useI18n } from "@/lib/i18n";
 
 interface Props {
@@ -159,11 +160,17 @@ export function AccessSettings({
   }
 
   return (
-    <div className="mt-5 border-t border-neutral-100 dark:border-neutral-800 pt-4">
-      <div className="mb-4 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
-        {t("builder.access.title")}
-        {savingMode && <Loader2 className="h-3 w-3 animate-spin" />}
-      </div>
+    <>
+      <Tema
+        id="access"
+        icon={DoorOpen}
+        title={t("builder.access.title")}
+        busy={savingMode}
+        summary={resumen(
+          t(`builder.access.opt.${accessMode}.label`),
+          accessMode === "public" && requireCaptcha && t("builder.access.captcha")
+        )}
+      >
 
       {/* Modo de acceso */}
       <div className="space-y-2">
@@ -265,12 +272,19 @@ export function AccessSettings({
         </button>
       )}
 
+      </Tema>
+
       {/* Visibilidad de resultados */}
-      <div className="mt-5 border-t border-neutral-100 dark:border-neutral-800 pt-4">
-        <div className="mb-3 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
-          {t("builder.access.resultsTitle")}
-          {savingResults && <Loader2 className="h-3 w-3 animate-spin" />}
-        </div>
+      <Tema
+        id="results"
+        icon={BarChart3}
+        title={t("builder.access.resultsTitle")}
+        busy={savingResults}
+        summary={resumen(
+          t(`builder.access.results.${resultsMode}.label`),
+          resultsMode === "on_release" && resultsReleased && t("builder.sum.released")
+        )}
+      >
 
         <label className="block">
           <span className="mb-1.5 block text-xs font-medium text-neutral-600 dark:text-neutral-300">
@@ -323,14 +337,16 @@ export function AccessSettings({
               : t("builder.access.notReleased")}
           </span>
         )}
-      </div>
+      </Tema>
 
       {/* Notificaciones por email */}
-      <div className="mt-5 border-t border-neutral-100 dark:border-neutral-800 pt-4">
-        <div className="mb-3 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
-          <Bell className="h-3 w-3" /> {t("builder.access.notifications")}
-          {savingEmails && <Loader2 className="h-3 w-3 animate-spin" />}
-        </div>
+      <Tema
+        id="notify"
+        icon={Bell}
+        title={t("builder.access.notifications")}
+        busy={savingEmails}
+        summary={(notifyEmails ?? "").trim() || t("builder.sum.nobody")}
+      >
         <label className="block">
           <span className="mb-1.5 block text-xs font-medium text-neutral-600 dark:text-neutral-300">
             {t("builder.access.notifyLabel")}
@@ -346,7 +362,7 @@ export function AccessSettings({
             {t("builder.access.notifyHint")}
           </span>
         </label>
-      </div>
+      </Tema>
 
       <DistributionSettings surveyId={surveyId} />
 
@@ -358,6 +374,6 @@ export function AccessSettings({
         accent={accent}
         onClose={() => setInviteesOpen(false)}
       />
-    </div>
+    </>
   );
 }

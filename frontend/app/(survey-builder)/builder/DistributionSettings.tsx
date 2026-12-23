@@ -6,10 +6,11 @@
  */
 
 import React, { useEffect, useState } from "react";
-import { Copy, Link2, Loader2, Plus, RefreshCw, Trash2, Users2, X } from "lucide-react";
+import { Copy, Link2, Loader2, Plus, RefreshCw, Share2, Trash2, Users2, X } from "lucide-react";
 import { toast } from "sonner";
 import { surveyApi, type PublicResultsConfig, type Quota, type QuotaStatus } from "../surveyApi";
 import { LoadErrorInline } from "@/components/LoadError";
+import { resumen, Tema } from "./panelUi";
 import { useI18n } from "@/lib/i18n";
 
 type Pregunta = { name: string; title: string; choices: string[] };
@@ -92,7 +93,7 @@ export function DistributionSettings({ surveyId, slug }: { surveyId: string; slu
 
   if (falla !== null)
     return (
-      <div className="mt-5">
+      <Tema id="dist" icon={Share2} title={t("builder.dist.title")} summary={falla}>
         <LoadErrorInline
           message={falla}
           onRetry={() => {
@@ -100,9 +101,14 @@ export function DistributionSettings({ surveyId, slug }: { surveyId: string; slu
             setIntento((n) => n + 1);
           }}
         />
-      </div>
+      </Tema>
     );
-  if (!loaded) return null;
+  if (!loaded)
+    return (
+      <Tema id="dist" icon={Share2} title={t("builder.dist.title")} summary="…">
+        <Loader2 className="h-4 w-4 animate-spin text-neutral-400" />
+      </Tema>
+    );
 
   const origen = typeof window !== "undefined" ? window.location.origin : "";
   const ejemplo = hidden.length
@@ -130,11 +136,19 @@ export function DistributionSettings({ surveyId, slug }: { surveyId: string; slu
   }
 
   return (
-    <div className="mt-5 border-t border-neutral-100 pt-4 dark:border-neutral-800">
-      <div className="mb-3 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
-        {t("builder.dist.title")}
-        {saving && <Loader2 className="h-3 w-3 animate-spin" />}
-      </div>
+    <Tema
+      id="dist"
+      icon={Share2}
+      title={t("builder.dist.title")}
+      busy={saving}
+      summary={
+        resumen(
+          !!hidden.length && t("builder.sum.hidden", { n: hidden.length }),
+          !!quotas.length && t("builder.sum.quotas", { n: quotas.length }),
+          pub?.enabled && t("builder.dist.public")
+        ) || t("builder.sum.nothing")
+      }
+    >
 
       {/* Campos ocultos */}
       <div className="text-xs font-medium text-neutral-600 dark:text-neutral-300">{t("builder.dist.hidden")}</div>
@@ -331,6 +345,6 @@ export function DistributionSettings({ surveyId, slug }: { surveyId: string; slu
           </label>
         </div>
       )}
-    </div>
+    </Tema>
   );
 }

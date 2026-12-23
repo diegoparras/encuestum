@@ -51,6 +51,8 @@ import {
 import { QuestionListPanel } from "../../../builder/QuestionListPanel";
 import { PropertiesPanel } from "../../../builder/PropertiesPanel";
 import { DesignPanel } from "../../../builder/DesignPanel";
+import { aplicaA, OptionsSearch, senalarOpcion, type Destino, type Herramienta } from "../../../builder/OptionsSearch";
+import { Temas } from "../../../builder/panelUi";
 import { GenerateDialog } from "../../../builder/GenerateDialog";
 import { WordingReviewDialog } from "../../../builder/WordingReview";
 import { LanguagesDialog } from "../../../builder/LanguagesDialog";
@@ -127,7 +129,28 @@ export default function SurveyEditorPage() {
   const [vista, setVista] = useState<"list" | "preview" | "props">("list");
   const [versionsOpen, setVersionsOpen] = useState(false);
   const [bankOpen, setBankOpen] = useState(false);
+  // El diseño ocupa el panel derecho (no tapa la vista previa: se ve el cambio).
   const [designOpen, setDesignOpen] = useState(false);
+  // Qué tema está abierto en cada panel (a lo sumo uno). El de las preguntas se
+  // conserva al pasar de una a otra: sirve para cargar lo mismo en varias.
+  const [tema, setTema] = useState<string | null>("general");
+  const [grupo, setGrupo] = useState<string | null>(null);
+  const [temaDiseno, setTemaDiseno] = useState<string | null>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  // Cada panel arranca desde arriba (sin esto heredaba el desplazamiento del
+  // anterior), salvo que ya tenga un tema abierto más abajo.
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    panel.scrollTop = 0;
+    if (!selectedId || designOpen) panel.querySelector("details[open]")?.scrollIntoView({ block: "nearest" });
+  }, [selectedId, designOpen]);
+  // Opción elegida en el buscador: se señala cuando su panel ya está en pantalla.
+  const [buscada, setBuscada] = useState<{ label: string; tema: string | null } | null>(null);
+  useEffect(() => {
+    if (!buscada || !panelRef.current) return;
+    return senalarOpcion(panelRef.current, buscada.label, buscada.tema);
+  }, [buscada]);
   // Cartel de compartir: se abre solo al publicar ("nueva") y con el botón.
   const [shareOpen, setShareOpen] = useState<false | "nueva" | "link">(false);
   const [lastUsage, setLastUsage] = useState<UsageInfo | null>(null);
@@ -312,12 +335,19 @@ export default function SurveyEditorPage() {
     [mutate]
   );
 
-  const toggleEvaluation = useCallback(() => {
-    mutate((prev) => ({
-      ...prev,
-      evaluation: { ...prev.evaluation, enabled: !prev.evaluation.enabled },
-    }));
-  }, [mutate]);
+  /** Muestra las opciones de la encuesta con un tema abierto. */
+  const abrirTema = useCallback((id: string) => {
+    setSelectedId(null);
+    setDesignOpen(false);
+    setTema(id);
+    setVista("props");
+  }, []);
+
+  const abrirDiseno = useCallback((id: string | null = null) => {
+    setTemaDiseno(id);
+    setDesignOpen(true);
+    setVista("props");
+  }, []);
 
   // Preguntas que llegan como elementos de SurveyJS + su corrección (banco de
   // preguntas, importación GIFT/Aiken/Moodle). Los nombres se renombran si
@@ -630,14 +660,8 @@ export default function SurveyEditorPage() {
           { key: "s0", separator: true, className: "sm:hidden" },
           { key: "ai", label: t("builder.page.ai"), hint: t("builder.page.aiTitle"), icon: Sparkles, onClick: () => setGenOpen(true), className: "lg:hidden" },
           { key: "bank", label: t("builder.page.bank"), hint: t("builder.bank.title"), icon: Library, onClick: () => setBankOpen(true), className: "xl:hidden" },
-          { key: "design", label: t("builder.page.design"), hint: t("builder.page.designTitle"), icon: Palette, onClick: () => setDesignOpen(true), className: "lg:hidden" },
-          {
-            key: "exam",
-            label: state.evaluation.enabled ? t("builder.page.examOff") : t("builder.page.examOn"),
-            icon: GraduationCap,
-            onClick: toggleEvaluation,
-            className: "xl:hidden",
-          },
+          { key: "design", label: t("builder.page.design"), hint: t("builder.page.designTitle"), icon: Palette, onClick: () => abrirDiseno(), className: "lg:hidden" },
+          { key: "exam", label: t("builder.page.exam"), hint: t("builder.page.examTitle"), icon: GraduationCap, onClick: () => abrirTema("exam"), className: "xl:hidden" },
           { key: "lang", label: t("builder.page.languages"), hint: t("builder.lang.title"), icon: Languages, onClick: () => setLangOpen(true), disabled: vacia },
           { key: "wording", label: t("builder.page.wording"), hint: t("builder.page.wordingTitle"), icon: SpellCheck2, onClick: () => setWordingOpen(true), disabled: vacia },
           { key: "versions", label: t("builder.versions.title"), icon: History, onClick: () => setVersionsOpen(true) },
@@ -656,6 +680,31 @@ export default function SurveyEditorPage() {
         ] satisfies MenuItem[])
       : []),
   ];
+
+  // Lo del menú que no es un ajuste de los paneles también se encuentra buscando.
+  const herramientas: Herramienta[] = menu.flatMap((m) =>
+    "separator" in m || m.disabled || !m.onClick || ["undo", "redo", "design", "exam", "view", "close"].includes(m.key)
+      ? []
+      : [{ key: m.key, label: m.label, hint: m.hint, onClick: m.onClick }]
+  );
+
+  function irAOpcion(d: Destino, label: string) {
+    if (d.panel === "design") abrirDiseno(d.tema);
+    else if (d.panel === "survey") abrirTema(d.tema);
+    else {
+      // En la pregunta elegida si la tiene; si no, en la primera que la tenga.
+      const q =
+        selectedQuestion && aplicaA(selectedQuestion, d)
+          ? selectedQuestion
+          : state?.questions.find((x) => aplicaA(x, d));
+      if (!q) return;
+      setDesignOpen(false);
+      setSelectedId(q.id);
+      if (d.grupo) setGrupo(d.grupo);
+      setVista("props");
+    }
+    setBuscada({ label, tema: d.panel === "question" ? d.grupo : d.tema });
+  }
 
   return (
     <>
@@ -721,12 +770,16 @@ export default function SurveyEditorPage() {
             <button onClick={() => setBankOpen(true)} className={`${barra} hidden xl:inline-flex`} title={t("builder.bank.title")}>
               <Library className="h-4 w-4" /> {t("builder.page.bank")}
             </button>
-            <button onClick={() => setDesignOpen(true)} className={`${barra} hidden lg:inline-flex`} title={t("builder.page.designTitle")}>
+            <button
+              onClick={() => (designOpen ? setDesignOpen(false) : abrirDiseno())}
+              aria-pressed={designOpen}
+              className={`${barra} hidden lg:inline-flex ${designOpen ? "bg-neutral-100 dark:bg-neutral-800" : ""}`}
+              title={t("builder.page.designTitle")}
+            >
               <Palette className="h-4 w-4" /> {t("builder.page.design")}
             </button>
             <button
-              onClick={toggleEvaluation}
-              aria-pressed={state.evaluation.enabled}
+              onClick={() => abrirTema("exam")}
               className={`${barra} hidden xl:inline-flex`}
               style={state.evaluation.enabled ? { backgroundColor: state.accent, color: accentFg } : undefined}
               title={t("builder.page.examTitle")}
@@ -838,10 +891,14 @@ export default function SurveyEditorPage() {
             questions={state.questions}
             selectedId={selectedId}
             accent={state.accent}
-            onAdd={addQuestion}
+            onAdd={(tipo) => {
+              setDesignOpen(false);
+              addQuestion(tipo);
+            }}
             onReorder={reorder}
             onSelect={(qid) => {
               setSelectedId(qid);
+              setDesignOpen(false);
               // En pantalla angosta, elegir una pregunta lleva a sus ajustes.
               if (qid) setVista("props");
             }}
@@ -859,68 +916,88 @@ export default function SurveyEditorPage() {
           />
         </main>
 
-        <aside className={`${vista === "props" ? "block" : "hidden"} w-full shrink-0 overflow-y-auto border-l border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900 lg:block lg:w-[300px] xl:w-[340px]`}>
-          <PropertiesPanel
-            question={selectedQuestion}
-            questions={state.questions}
-            onQuestionChange={patchQuestion}
-            onBack={() => setSelectedId(null)}
-            description={state.description}
-            onePerPage={state.onePerPage}
-            showProgress={state.showProgress}
-            opensAt={state.opensAt}
-            closesAt={state.closesAt}
-            maxResponses={state.maxResponses}
-            maxAttempts={state.maxAttempts}
-            thankyouMessage={state.thankyouMessage}
-            gradingMessage={state.gradingMessage}
-            redirectUrl={state.redirectUrl}
-            slug={slug}
-            onSlugCommit={commitSlug}
-            timezone={timezone}
-            onSurveyChange={(patch) => mutate((prev) => ({ ...prev, ...patch }))}
-            evaluation={state.evaluation}
-            onEvaluationChange={setEvaluation}
-            accent={state.accent}
-            surveyId={id}
-          />
-          {!selectedQuestion && (
-            <div className="px-5 pb-6">
-              <AccessSettings
-                surveyId={id}
-                accent={state.accent}
-                accessMode={accessMode}
-                accessPin={accessPin}
-                resultsMode={resultsMode}
-                resultsReleased={resultsReleased}
-                notifyEmails={notifyEmails}
-                requireCaptcha={requireCaptcha}
-                onChange={(patch) => {
-                  if (patch.accessMode !== undefined) setAccessMode(patch.accessMode);
-                  if (patch.accessPin !== undefined) setAccessPin(patch.accessPin);
-                  if (patch.resultsMode !== undefined) setResultsMode(patch.resultsMode);
-                  if (patch.resultsReleased !== undefined)
-                    setResultsReleased(patch.resultsReleased);
-                  if (patch.notifyEmails !== undefined)
-                    setNotifyEmails(patch.notifyEmails);
-                  if (patch.requireCaptcha !== undefined)
-                    setRequireCaptcha(patch.requireCaptcha);
-                }}
+        <aside ref={panelRef} className={`${vista === "props" ? "block" : "hidden"} w-full shrink-0 overflow-y-auto border-l border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900 lg:block lg:w-[300px] xl:w-[340px]`}>
+          {!soloLectura && (
+            <div className="sticky top-0 z-10 border-b border-neutral-100 bg-white px-5 py-3 dark:border-neutral-800 dark:bg-neutral-900">
+              <OptionsSearch
+                questions={state.questions}
+                examen={state.evaluation.enabled}
+                herramientas={herramientas}
+                onIr={irAOpcion}
               />
             </div>
+          )}
+          {designOpen ? (
+            <DesignPanel
+              tema={temaDiseno}
+              onAbrirTema={setTemaDiseno}
+              onClose={() => setDesignOpen(false)}
+              design={state.design}
+              onChange={setDesign}
+              accent={state.accent}
+              onAccentChange={(accent) => mutate((prev) => ({ ...prev, accent }))}
+            />
+          ) : (
+            <Temas abierto={selectedQuestion ? grupo : tema} onAbrir={selectedQuestion ? setGrupo : setTema}>
+              <PropertiesPanel
+                question={selectedQuestion}
+                questions={state.questions}
+                onQuestionChange={patchQuestion}
+                onBack={() => setSelectedId(null)}
+                description={state.description}
+                onePerPage={state.onePerPage}
+                showProgress={state.showProgress}
+                opensAt={state.opensAt}
+                closesAt={state.closesAt}
+                maxResponses={state.maxResponses}
+                maxAttempts={state.maxAttempts}
+                thankyouMessage={state.thankyouMessage}
+                gradingMessage={state.gradingMessage}
+                redirectUrl={state.redirectUrl}
+                slug={slug}
+                onSlugCommit={commitSlug}
+                timezone={timezone}
+                onSurveyChange={(patch) => mutate((prev) => ({ ...prev, ...patch }))}
+                evaluation={state.evaluation}
+                onEvaluationChange={setEvaluation}
+                accent={state.accent}
+                surveyId={id}
+              />
+              {!selectedQuestion && (
+                <div className="px-5 pb-6">
+                  <AccessSettings
+                    surveyId={id}
+                    accent={state.accent}
+                    accessMode={accessMode}
+                    accessPin={accessPin}
+                    resultsMode={resultsMode}
+                    resultsReleased={resultsReleased}
+                    notifyEmails={notifyEmails}
+                    requireCaptcha={requireCaptcha}
+                    onChange={(patch) => {
+                      if (patch.accessMode !== undefined) setAccessMode(patch.accessMode);
+                      if (patch.accessPin !== undefined) setAccessPin(patch.accessPin);
+                      if (patch.resultsMode !== undefined) setResultsMode(patch.resultsMode);
+                      if (patch.resultsReleased !== undefined)
+                        setResultsReleased(patch.resultsReleased);
+                      if (patch.notifyEmails !== undefined)
+                        setNotifyEmails(patch.notifyEmails);
+                      if (patch.requireCaptcha !== undefined)
+                        setRequireCaptcha(patch.requireCaptcha);
+                    }}
+                  />
+                  {state.questions.length > 0 && (
+                    <p className="border-t border-neutral-100 pt-4 text-xs leading-relaxed text-neutral-400 dark:border-neutral-800 dark:text-neutral-500">
+                      {t("builder.props.selectQuestionHint")}
+                    </p>
+                  )}
+                </div>
+              )}
+            </Temas>
           )}
         </aside>
         </div>
       </div>
-
-      <DesignPanel
-        open={designOpen}
-        onClose={() => setDesignOpen(false)}
-        design={state.design}
-        onChange={setDesign}
-        accent={state.accent}
-        onAccentChange={(accent) => mutate((prev) => ({ ...prev, accent }))}
-      />
 
       <GenerateDialog
         open={genOpen}

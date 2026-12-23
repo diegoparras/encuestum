@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { X, Type, Palette, Image as ImageIcon, Music, Check, Sparkles, Contrast, Sun, Moon, Search, Square, Wand2, MousePointerClick, AlignCenter, AlignLeft, MessagesSquare, PartyPopper, Plus, Trash2, Loader2, Lock } from "lucide-react";
+import { X, Type, ChevronDown, SlidersHorizontal, Palette, Image as ImageIcon, Music, Check, Sparkles, Contrast, Sun, Moon, Search, Square, Wand2, MousePointerClick, AlignCenter, AlignLeft, MessagesSquare, PartyPopper, Plus, Trash2, Loader2, Lock } from "lucide-react";
 import {
   ACCENT_PALETTE,
   AudioSettings,
@@ -26,11 +26,14 @@ import {
 } from "./model";
 import { loadFont } from "./design";
 import { AssetPicker } from "./AssetPicker";
+import { Tema, Temas } from "./panelUi";
 import { Switch } from "@/components/ui/switch";
 import { useI18n } from "@/lib/i18n";
 
 interface Props {
-  open: boolean;
+  /** Tema abierto dentro de «Personalizar» (null = ninguno). */
+  tema: string | null;
+  onAbrirTema: (id: string | null) => void;
   onClose: () => void;
   design: DesignSettings;
   onChange: (d: DesignSettings) => void;
@@ -58,7 +61,8 @@ const ALL_FONTS: FontOption[] = [
 const MAX_FONT_RESULTS = 40;
 
 export function DesignPanel({
-  open,
+  tema,
+  onAbrirTema,
   onClose,
   design,
   onChange,
@@ -66,65 +70,25 @@ export function DesignPanel({
   onAccentChange,
 }: Props) {
   const { t } = useI18n();
-  // Buscador de tipografías: query en vivo + versión con debounce (~150ms).
-  const [fontQuery, setFontQuery] = useState("");
-  const [debouncedFontQuery, setDebouncedFontQuery] = useState("");
-  // Rol que edita el picker de tipografía: base, títulos, preguntas o botones.
-  const [fontRole, setFontRole] = useState<
-    "fontFamily" | "titleFont" | "questionFont" | "buttonFont"
-  >("fontFamily");
+  // Rol que edita «Letra por sección» (la letra base está en el primer nivel).
+  const [fontRole, setFontRole] = useState<"titleFont" | "questionFont" | "buttonFont">("titleFont");
+  const [mas, setMas] = useState(false);
+  // Abrir un tema de adentro (p. ej. desde el buscador) también lo despliega.
+  const personalizar = mas || tema !== null;
 
-  // Preload every visible font so the type list previews in its real face.
+  // Las tarjetas de temas se muestran con su propia letra.
   useEffect(() => {
-    if (!open) return;
-    FONT_OPTIONS.forEach((f) => loadFont(f.id));
     THEME_PRESETS.forEach((p) => loadFont(p.fontFamily));
-  }, [open]);
+  }, []);
 
-  // Close on Escape.
-  useEffect(() => {
-    if (!open) return;
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
-    }
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-
-  // Debounce del input del buscador.
-  useEffect(() => {
-    const t = setTimeout(() => setDebouncedFontQuery(fontQuery.trim()), 150);
-    return () => clearTimeout(t);
-  }, [fontQuery]);
-
-  const fontSearchTerm = debouncedFontQuery.toLowerCase();
-  const searchingFonts = fontSearchTerm.length > 0;
-  const filteredFonts: FontOption[] = searchingFonts
-    ? ALL_FONTS.filter((f) => f.label.toLowerCase().includes(fontSearchTerm)).slice(
-        0,
-        MAX_FONT_RESULTS,
-      )
-    : [];
-
-  // Precarga la fuente real de cada resultado visible (tope MAX_FONT_RESULTS)
-  // para que se previsualice en su propia cara.
-  useEffect(() => {
-    if (!open || !searchingFonts) return;
-    filteredFonts.forEach((f) => loadFont(f.id));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, debouncedFontQuery]);
-
-  if (!open) return null;
-
+  const propio = (cambiado: unknown) => (cambiado ? t("builder.design.custom") : undefined);
   const patch = (p: Partial<DesignSettings>) => onChange({ ...design, ...p });
-  // Tipografía por rol: el picker edita `fontRole`. La base siempre tiene valor;
-  // los demás roles vacíos = heredan la base.
+  // Vacío = hereda la letra base.
   const activeFont = ((design as any)[fontRole] as string | undefined) ?? "";
   const setFont = (id: string) =>
     patch({ [fontRole]: id } as unknown as Partial<DesignSettings>);
   const clearFont = () =>
     patch({ [fontRole]: undefined } as unknown as Partial<DesignSettings>);
-  const previewFont = activeFont || design.fontFamily; // para muestras
 
   const audio = design.audio ?? null;
   const patchAudio = (p: Partial<AudioSettings>) => {
@@ -133,29 +97,30 @@ export function DesignPanel({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true">
-      {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/40 animate-in fade-in"
-        onClick={onClose}
-      />
+    <div
+      role="region"
+      aria-label={t("builder.design.title")}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onClose();
+      }}
+    >
+      <div className="flex items-center justify-between px-5 pt-4">
+        <h2 className="inline-flex items-center gap-2 text-sm font-semibold text-neutral-800 dark:text-neutral-100">
+          <Palette className="w-4 h-4 text-neutral-400 dark:text-neutral-500" /> {t("builder.design.title")}
+        </h2>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={t("builder.inv.close")}
+          title={t("builder.inv.close")}
+          className="-mr-1.5 rounded-md p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 dark:text-neutral-500 dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
 
-      {/* Slide-over */}
-      <div className="relative flex h-full w-full max-w-md flex-col bg-white dark:bg-neutral-900 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-neutral-200 dark:border-neutral-800 px-5 py-4">
-          <h2 className="inline-flex items-center gap-2 text-sm font-semibold text-neutral-800 dark:text-neutral-100">
-            <Palette className="w-4 h-4" style={{ color: accent }} /> {t("builder.design.title")}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-md p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 dark:text-neutral-500 dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto px-5 py-5">
+      {/* A todo el ancho (tablet) los colores y las fuentes quedarían gigantes. */}
+      <div className="max-w-md px-5 pb-8 pt-4">
           {/* Temas */}
           <Section icon={<Sparkles className="w-4 h-4" />} title={t("builder.design.themes")}>
             <div className="grid grid-cols-2 gap-2">
@@ -178,149 +143,9 @@ export function DesignPanel({
             </div>
           </Section>
 
-          {/* Tipografía */}
-          <Section icon={<Type className="w-4 h-4" />} title={t("builder.design.typography")}>
-            {/* Rol: qué edita el picker (base, títulos, preguntas, botones) */}
-            <div className="mb-2.5 grid grid-cols-4 gap-1.5">
-              {([
-                ["fontFamily", "fontRoleBase"],
-                ["titleFont", "fontRoleTitle"],
-                ["questionFont", "fontRoleQuestion"],
-                ["buttonFont", "fontRoleButton"],
-              ] as const).map(([role, key]) => (
-                <button
-                  key={role}
-                  type="button"
-                  onClick={() => setFontRole(role)}
-                  className={`rounded-lg border px-1.5 py-1.5 text-xs font-medium transition-colors ${
-                    fontRole === role
-                      ? "border-[#8faf0e] bg-[#8faf0e0a] text-neutral-800 dark:text-neutral-100"
-                      : "border-neutral-200 text-neutral-500 hover:border-neutral-300 dark:border-neutral-700 dark:text-neutral-400"
-                  }`}
-                >
-                  {t(`builder.design.${key}`)}
-                </button>
-              ))}
-            </div>
-            {fontRole !== "fontFamily" && (
-              <button
-                type="button"
-                onClick={clearFont}
-                className={`mb-3 w-full rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
-                  activeFont === ""
-                    ? "border-[#8faf0e] bg-[#8faf0e0a] text-neutral-800 dark:text-neutral-100"
-                    : "border-neutral-200 text-neutral-500 hover:border-neutral-300 dark:border-neutral-700 dark:text-neutral-400"
-                }`}
-              >
-                {t("builder.design.fontSameAsBase")}
-              </button>
-            )}
-            {/* Buscador de Google Fonts */}
-            <div className="relative mb-3">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400 dark:text-neutral-500" />
-              <input
-                type="text"
-                value={fontQuery}
-                onChange={(e) => setFontQuery(e.target.value)}
-                placeholder={t("builder.design.fontSearchPlaceholder")}
-                className="w-full rounded-lg border border-neutral-200 py-2 pl-9 pr-3 text-sm text-neutral-800 placeholder:text-neutral-400 focus:border-[#8faf0e] focus:outline-none focus:ring-1 focus:ring-[#8faf0e] dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-100 dark:placeholder:text-neutral-500"
-              />
-            </div>
-
-            {searchingFonts ? (
-              <>
-                {/* Chip "Actual" cuando la fuente aplicada no está en los resultados */}
-                {activeFont && !filteredFonts.some((f) => f.id === activeFont) && (
-                  <div className="mb-2 inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#8faf0e] bg-[#8faf0e0a] px-2.5 py-1 text-xs text-neutral-700 dark:text-neutral-300">
-                    <span className="text-neutral-400 dark:text-neutral-500">{t("builder.design.current")}</span>
-                    <span
-                      className="truncate"
-                      style={{ fontFamily: fontCssFamily(activeFont) }}
-                    >
-                      {activeFont === "system" ? t("builder.font.system") : fontById(activeFont).label}
-                    </span>
-                  </div>
-                )}
-
-                {filteredFonts.length === 0 ? (
-                  <p className="py-6 text-center text-sm text-neutral-400 dark:text-neutral-500">
-                    {t("builder.design.noFontResults", { q: debouncedFontQuery })}
-                  </p>
-                ) : (
-                  <ul className="max-h-[320px] space-y-1 overflow-y-auto pr-1">
-                    {filteredFonts.map((f) => {
-                      const active = activeFont === f.id;
-                      return (
-                        <li key={f.id}>
-                          <button
-                            type="button"
-                            onClick={() => setFont(f.id)}
-                            className={`flex w-full items-center gap-2 rounded-lg border px-3 py-2.5 text-left transition-colors ${
-                              active
-                                ? "border-[#8faf0e] bg-[#8faf0e0a]"
-                                : "border-neutral-200 hover:border-neutral-300 dark:border-neutral-700 dark:hover:border-neutral-600"
-                            }`}
-                          >
-                            <span
-                              className="truncate text-base text-neutral-800 dark:text-neutral-100"
-                              style={{ fontFamily: f.css }}
-                            >
-                              {f.id === "system" ? t("builder.font.system") : f.label}
-                            </span>
-                            <span className="ml-auto shrink-0 text-[10px] uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
-                              {t(`builder.fontcat.${f.category}`)}
-                            </span>
-                            {active && (
-                              <span className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-[#8faf0e] text-[#1e2a06]">
-                                <Check className="w-2.5 h-2.5" />
-                              </span>
-                            )}
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </>
-            ) : (
-              <div className="grid grid-cols-2 gap-2">
-                {FONT_OPTIONS.map((f) => {
-                  const active = activeFont === f.id;
-                  return (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => setFont(f.id)}
-                      className={`relative rounded-lg border px-3 py-3 text-left transition-colors ${
-                        active
-                          ? "border-[#8faf0e] bg-[#8faf0e0a]"
-                          : "border-neutral-200 hover:border-neutral-300 dark:border-neutral-700 dark:hover:border-neutral-600"
-                      }`}
-                    >
-                      <div
-                        className="truncate text-base text-neutral-800 dark:text-neutral-100"
-                        style={{ fontFamily: fontCssFamily(f.id) }}
-                      >
-                        {f.id === "system" ? t("builder.font.system") : f.label}
-                      </div>
-                      <div className="mt-0.5 text-[10px] uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
-                        {t(`builder.fontcat.${f.category}`)}
-                      </div>
-                      {active && (
-                        <span className="absolute right-2 top-2 grid h-4 w-4 place-items-center rounded-full bg-[#8faf0e] text-[#1e2a06]">
-                          <Check className="w-2.5 h-2.5" />
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </Section>
-
           {/* Color de acento */}
           <Section icon={<Palette className="w-4 h-4" />} title={t("builder.design.accentColor")}>
-            <div className="grid grid-cols-5 gap-2">
+            <div className="grid grid-cols-6 gap-2">
               {ACCENT_PALETTE.map((c) => {
                 const active = c.value.toLowerCase() === accent.toLowerCase();
                 return (
@@ -354,8 +179,82 @@ export function DesignPanel({
             </div>
           </Section>
 
-          {/* Color de fondo */}
-          <Section icon={<Palette className="w-4 h-4" />} title={t("builder.design.bgColor")}>
+          <Section icon={<Type className="w-4 h-4" />} title={t("builder.design.typography")}>
+            <FontPicker value={design.fontFamily} onPick={(id) => patch({ fontFamily: id })} />
+          </Section>
+
+          {/* Logo */}
+          <Section icon={<ImageIcon className="w-4 h-4" />} title={t("builder.design.logo")}>
+            <AssetPicker
+              kind="image"
+              value={design.logo}
+              onChange={(url) => patch({ logo: url })}
+            />
+          </Section>
+
+          {/* Segundo nivel: lo que se toca una vez cada tanto. */}
+          <button
+            type="button"
+            aria-expanded={personalizar}
+            onClick={() => {
+              if (personalizar) onAbrirTema(null);
+              setMas(!personalizar);
+            }}
+            className="flex w-full items-center gap-2.5 rounded-xl border border-neutral-200 px-3 py-2.5 text-left hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800"
+          >
+            <SlidersHorizontal className="h-4 w-4 shrink-0 text-neutral-400 dark:text-neutral-500" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold text-neutral-800 dark:text-neutral-100">
+                {t("builder.design.customize")}
+              </span>
+              <span className="block text-xs text-neutral-500 dark:text-neutral-400">
+                {t("builder.design.customizeHint")}
+              </span>
+            </span>
+            <ChevronDown className={`h-4 w-4 shrink-0 text-neutral-400 transition-transform motion-reduce:transition-none ${personalizar ? "rotate-180" : ""}`} />
+          </button>
+
+          {personalizar && (
+          <Temas abierto={tema} onAbrir={onAbrirTema}>
+          <div className="mt-3">
+          <Tema id="fonts" icon={Type} title={t("builder.design.fontPerSection")} summary={propio(design.titleFont || design.questionFont || design.buttonFont)}>
+            {/* Rol: qué edita el picker (base, títulos, preguntas, botones) */}
+            <div className="mb-2.5 grid grid-cols-3 gap-1.5">
+              {([
+                ["titleFont", "fontRoleTitle"],
+                ["questionFont", "fontRoleQuestion"],
+                ["buttonFont", "fontRoleButton"],
+              ] as const).map(([role, key]) => (
+                <button
+                  key={role}
+                  type="button"
+                  onClick={() => setFontRole(role)}
+                  className={`rounded-lg border px-1.5 py-1.5 text-xs font-medium transition-colors ${
+                    fontRole === role
+                      ? "border-[#8faf0e] bg-[#8faf0e0a] text-neutral-800 dark:text-neutral-100"
+                      : "border-neutral-200 text-neutral-500 hover:border-neutral-300 dark:border-neutral-700 dark:text-neutral-400"
+                  }`}
+                >
+                  {t(`builder.design.${key}`)}
+                </button>
+              ))}
+            </div>
+              <button
+                type="button"
+                onClick={clearFont}
+                className={`mb-3 w-full rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
+                  activeFont === ""
+                    ? "border-[#8faf0e] bg-[#8faf0e0a] text-neutral-800 dark:text-neutral-100"
+                    : "border-neutral-200 text-neutral-500 hover:border-neutral-300 dark:border-neutral-700 dark:text-neutral-400"
+                }`}
+              >
+                {t("builder.design.fontSameAsBase")}
+              </button>
+            <FontPicker value={activeFont} onPick={setFont} />
+          </Tema>
+
+          <Tema id="background" icon={ImageIcon} title={t("builder.design.background")} summary={propio(design.backgroundColor || design.backgroundImage)}>
+            <div className="mb-1.5 text-xs font-medium text-neutral-600 dark:text-neutral-300">{t("builder.design.bgColor")}</div>
             <div className="flex items-center gap-3">
               <input
                 type="color"
@@ -380,10 +279,44 @@ export function DesignPanel({
                 </button>
               )}
             </div>
-          </Section>
+            <div className="mt-4" />
+            <div className="mb-1.5 text-xs font-medium text-neutral-600 dark:text-neutral-300">{t("builder.design.bgImage")}</div>
+            <AssetPicker
+              kind="image"
+              value={design.backgroundImage}
+              onChange={(url) => patch({ backgroundImage: url })}
+            />
+            {design.backgroundImage && (
+              <div className="mt-3">
+                <div className="mb-1 flex items-center justify-between text-xs text-neutral-600 dark:text-neutral-300">
+                  <span>{t("builder.design.opacity")}</span>
+                  <span className="tabular-nums text-neutral-400 dark:text-neutral-500">
+                    {Math.round((design.backgroundOpacity ?? 1) * 100)}%
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={Math.round((design.backgroundOpacity ?? 1) * 100)}
+                  onChange={(e) =>
+                    patch({ backgroundOpacity: Number(e.target.value) / 100 })
+                  }
+                  className="w-full accent-[#8faf0e]"
+                />
+              </div>
+            )}
+          </Tema>
 
-          {/* Modo y legibilidad */}
-          <Section icon={<Contrast className="w-4 h-4" />} title={t("builder.design.modeReadability")}>
+          <Tema id="cover" icon={ImageIcon} title={t("builder.design.cover")} summary={propio(design.coverImage)}>
+            <AssetPicker
+              kind="image"
+              value={design.coverImage}
+              onChange={(url) => patch({ coverImage: url })}
+            />
+          </Tema>
+
+          <Tema id="mode" icon={Contrast} title={t("builder.design.modeReadability")} summary={propio(design.mode === "dark" || design.textColor)}>
             {/* Claro / Oscuro */}
             <div className="grid grid-cols-2 gap-2">
               {(["light", "dark"] as const).map((m) => {
@@ -443,10 +376,9 @@ export function DesignPanel({
               </div>
             </div>
 
-          </Section>
+          </Tema>
 
-          {/* Cuadros de las preguntas */}
-          <Section icon={<Square className="w-4 h-4" />} title={t("builder.design.questionBoxes")}>
+          <Tema id="boxes" icon={Square} title={t("builder.design.questionBoxes")} summary={propio(design.questionColor || (design.questionOpacity ?? 1) < 1 || design.inputTextColor || design.glass || design.transparentQuestions || design.questionSeparator)}>
             {/* Color de los cuadros */}
             <div>
               <div className="mb-1.5 text-xs text-neutral-600 dark:text-neutral-300">
@@ -575,10 +507,9 @@ export function DesignPanel({
                 {t("builder.design.questionContainerHint")}
               </p>
             </div>
-          </Section>
+          </Tema>
 
-          {/* Botones */}
-          <Section icon={<MousePointerClick className="w-4 h-4" />} title={t("builder.design.buttons")}>
+          <Tema id="buttons" icon={MousePointerClick} title={t("builder.design.buttons")} summary={propio(design.buttonColor || design.buttonShadow)}>
             <div className="flex items-center gap-3">
               <input
                 type="color"
@@ -618,10 +549,9 @@ export function DesignPanel({
                 {t("builder.design.buttonShadowHint")}
               </p>
             </div>
-          </Section>
+          </Tema>
 
-          {/* Alineación */}
-          <Section icon={<AlignCenter className="w-4 h-4" />} title={t("builder.design.alignment")}>
+          <Tema id="align" icon={AlignCenter} title={t("builder.design.alignment")} summary={propio(design.alignment === "center" || design.titleAlign || design.questionAlign || design.buttonAlign)}>
             <div className="grid grid-cols-2 gap-2">
               {(
                 [
@@ -696,10 +626,9 @@ export function DesignPanel({
             <p className="mt-2 text-[11px] leading-relaxed text-neutral-400 dark:text-neutral-500">
               {t("builder.design.alignmentHint")}
             </p>
-          </Section>
+          </Tema>
 
-          {/* Transiciones */}
-          <Section icon={<Wand2 className="w-4 h-4" />} title={t("builder.design.transitions")}>
+          <Tema id="transitions" icon={Wand2} title={t("builder.design.transitions")} summary={propio(design.pageTransition && design.pageTransition !== "none")}>
             <div className="grid grid-cols-2 gap-2">
               {PAGE_TRANSITIONS.map((opt) => {
                 const active = (design.pageTransition ?? "none") === opt.id;
@@ -722,10 +651,9 @@ export function DesignPanel({
             <p className="mt-2 text-[11px] leading-relaxed text-neutral-400 dark:text-neutral-500">
               {t("builder.design.transitionsHint")}
             </p>
-          </Section>
+          </Tema>
 
-          {/* Modo conversacional (chat) */}
-          <Section icon={<MessagesSquare className="w-4 h-4" />} title={t("builder.design.chat")}>
+          <Tema id="chat" icon={MessagesSquare} title={t("builder.design.chat")} summary={propio(design.chat)}>
             <ToggleRow
               label={t("builder.design.chatToggle")}
               checked={!!design.chat}
@@ -859,10 +787,9 @@ export function DesignPanel({
                 </div>
               );
             })()}
-          </Section>
+          </Tema>
 
-          {/* Pantalla de agradecimiento */}
-          <Section icon={<PartyPopper className="w-4 h-4" />} title={t("builder.design.ty")}>
+          <Tema id="ty" icon={PartyPopper} title={t("builder.design.ty")} summary={propio(design.thankYou && JSON.stringify({ ...DEFAULT_THANKYOU, ...design.thankYou }) !== JSON.stringify(DEFAULT_THANKYOU))}>
             {(() => {
               const ty = { ...DEFAULT_THANKYOU, ...(design.thankYou ?? {}) };
               const patchTy = (p: Partial<typeof ty>) => patch({ thankYou: { ...ty, ...p } });
@@ -1090,75 +1017,25 @@ export function DesignPanel({
                 </div>
               );
             })()}
-          </Section>
+          </Tema>
 
-          {/* Pantalla: mientras se corrige (analizando) */}
-          <Section icon={<Loader2 className="w-4 h-4" />} title={t("builder.design.grading")}>
+          <Tema id="grading" icon={Loader2} title={t("builder.design.grading")} summary={propio(Object.values(design.grading ?? {}).some((v) => v !== "" && v !== undefined))}>
             <StateScreenEditor
               value={design.grading}
               onChange={(c) => patch({ grading: c })}
               kind="grading"
             />
-          </Section>
+          </Tema>
 
-          {/* Pantalla: encuesta cerrada */}
-          <Section icon={<Lock className="w-4 h-4" />} title={t("builder.design.closed")}>
+          <Tema id="closed" icon={Lock} title={t("builder.design.closed")} summary={propio(Object.values(design.closed ?? {}).some((v) => v !== "" && v !== undefined))}>
             <StateScreenEditor
               value={design.closed}
               onChange={(c) => patch({ closed: c })}
               kind="closed"
             />
-          </Section>
+          </Tema>
 
-          {/* Imagen de fondo */}
-          <Section icon={<ImageIcon className="w-4 h-4" />} title={t("builder.design.bgImage")}>
-            <AssetPicker
-              kind="image"
-              value={design.backgroundImage}
-              onChange={(url) => patch({ backgroundImage: url })}
-            />
-            {design.backgroundImage && (
-              <div className="mt-3">
-                <div className="mb-1 flex items-center justify-between text-xs text-neutral-600 dark:text-neutral-300">
-                  <span>{t("builder.design.opacity")}</span>
-                  <span className="tabular-nums text-neutral-400 dark:text-neutral-500">
-                    {Math.round((design.backgroundOpacity ?? 1) * 100)}%
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  value={Math.round((design.backgroundOpacity ?? 1) * 100)}
-                  onChange={(e) =>
-                    patch({ backgroundOpacity: Number(e.target.value) / 100 })
-                  }
-                  className="w-full accent-[#8faf0e]"
-                />
-              </div>
-            )}
-          </Section>
-
-          {/* Portada */}
-          <Section icon={<ImageIcon className="w-4 h-4" />} title={t("builder.design.cover")}>
-            <AssetPicker
-              kind="image"
-              value={design.coverImage}
-              onChange={(url) => patch({ coverImage: url })}
-            />
-          </Section>
-
-          {/* Logo */}
-          <Section icon={<ImageIcon className="w-4 h-4" />} title={t("builder.design.logo")}>
-            <AssetPicker
-              kind="image"
-              value={design.logo}
-              onChange={(url) => patch({ logo: url })}
-            />
-          </Section>
-
-          {/* Música de fondo */}
-          <Section icon={<Music className="w-4 h-4" />} title={t("builder.design.music")}>
+          <Tema id="music" icon={Music} title={t("builder.design.music")} summary={propio(design.audio?.url)}>
             <AssetPicker
               kind="audio"
               value={audio?.url || undefined}
@@ -1203,10 +1080,164 @@ export function DesignPanel({
                 </p>
               </div>
             )}
-          </Section>
-        </div>
+          </Tema>
+
+          </div>
+          </Temas>
+          )}
       </div>
     </div>
+  );
+}
+
+// Cuántas fuentes destacadas se ven antes de «Ver todas».
+const FUENTES_A_LA_VISTA = 6;
+
+/** Elige una fuente: unas pocas a la vista, todas las destacadas a pedido y el
+ *  catálogo de Google Fonts con el buscador. */
+function FontPicker({ value, onPick }: { value: string; onPick: (id: string) => void }) {
+  const { t } = useI18n();
+  const [todas, setTodas] = useState(false);
+  // Buscador de tipografías: query en vivo + versión con debounce (~150ms).
+  const [fontQuery, setFontQuery] = useState("");
+  const [debouncedFontQuery, setDebouncedFontQuery] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedFontQuery(fontQuery.trim()), 150);
+    return () => clearTimeout(t);
+  }, [fontQuery]);
+
+  const fontSearchTerm = debouncedFontQuery.toLowerCase();
+  const searchingFonts = fontSearchTerm.length > 0;
+  const filteredFonts: FontOption[] = searchingFonts
+    ? ALL_FONTS.filter((f) => f.label.toLowerCase().includes(fontSearchTerm)).slice(0, MAX_FONT_RESULTS)
+    : [];
+
+  // La elegida siempre está a la vista, aunque no sea de las primeras.
+  const base = todas ? FONT_OPTIONS : FONT_OPTIONS.slice(0, FUENTES_A_LA_VISTA);
+  const visibles =
+    value && !base.some((f) => f.id === value)
+      ? [...(todas ? base : base.slice(0, -1)), fontById(value)]
+      : base;
+
+  // Cada fuente se previsualiza con su propia letra.
+  const aCargar = (searchingFonts ? filteredFonts : visibles).map((f) => f.id).join("|");
+  useEffect(() => {
+    aCargar.split("|").filter(Boolean).forEach((id) => loadFont(id));
+  }, [aCargar]);
+
+  return (
+    <>
+            {/* Buscador de Google Fonts */}
+            <div className="relative mb-3">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400 dark:text-neutral-500" />
+              <input
+                type="text"
+                value={fontQuery}
+                onChange={(e) => setFontQuery(e.target.value)}
+                placeholder={t("builder.design.fontSearchPlaceholder")}
+                className="w-full rounded-lg border border-neutral-200 py-2 pl-9 pr-3 text-sm text-neutral-800 placeholder:text-neutral-400 focus:border-[#8faf0e] focus:outline-none focus:ring-1 focus:ring-[#8faf0e] dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-100 dark:placeholder:text-neutral-500"
+              />
+            </div>
+
+            {searchingFonts ? (
+              <>
+                {/* Chip "Actual" cuando la fuente aplicada no está en los resultados */}
+                {value && !filteredFonts.some((f) => f.id === value) && (
+                  <div className="mb-2 inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#8faf0e] bg-[#8faf0e0a] px-2.5 py-1 text-xs text-neutral-700 dark:text-neutral-300">
+                    <span className="text-neutral-400 dark:text-neutral-500">{t("builder.design.current")}</span>
+                    <span
+                      className="truncate"
+                      style={{ fontFamily: fontCssFamily(value) }}
+                    >
+                      {value === "system" ? t("builder.font.system") : fontById(value).label}
+                    </span>
+                  </div>
+                )}
+
+                {filteredFonts.length === 0 ? (
+                  <p className="py-6 text-center text-sm text-neutral-400 dark:text-neutral-500">
+                    {t("builder.design.noFontResults", { q: debouncedFontQuery })}
+                  </p>
+                ) : (
+                  <ul className="max-h-[320px] space-y-1 overflow-y-auto pr-1">
+                    {filteredFonts.map((f) => {
+                      const active = value === f.id;
+                      return (
+                        <li key={f.id}>
+                          <button
+                            type="button"
+                            onClick={() => onPick(f.id)}
+                            className={`flex w-full items-center gap-2 rounded-lg border px-3 py-2.5 text-left transition-colors ${
+                              active
+                                ? "border-[#8faf0e] bg-[#8faf0e0a]"
+                                : "border-neutral-200 hover:border-neutral-300 dark:border-neutral-700 dark:hover:border-neutral-600"
+                            }`}
+                          >
+                            <span
+                              className="truncate text-base text-neutral-800 dark:text-neutral-100"
+                              style={{ fontFamily: f.css }}
+                            >
+                              {f.id === "system" ? t("builder.font.system") : f.label}
+                            </span>
+                            <span className="ml-auto shrink-0 text-[10px] uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
+                              {t(`builder.fontcat.${f.category}`)}
+                            </span>
+                            {active && (
+                              <span className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-[#8faf0e] text-[#1e2a06]">
+                                <Check className="w-2.5 h-2.5" />
+                              </span>
+                            )}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </>
+            ) : (
+              <div className="grid grid-cols-2 gap-2">
+                {visibles.map((f) => {
+                  const active = value === f.id;
+                  return (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => onPick(f.id)}
+                      className={`relative rounded-lg border px-3 py-3 text-left transition-colors ${
+                        active
+                          ? "border-[#8faf0e] bg-[#8faf0e0a]"
+                          : "border-neutral-200 hover:border-neutral-300 dark:border-neutral-700 dark:hover:border-neutral-600"
+                      }`}
+                    >
+                      <div
+                        className="truncate text-base text-neutral-800 dark:text-neutral-100"
+                        style={{ fontFamily: fontCssFamily(f.id) }}
+                      >
+                        {f.id === "system" ? t("builder.font.system") : f.label}
+                      </div>
+                      <div className="mt-0.5 text-[10px] uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
+                        {t(`builder.fontcat.${f.category}`)}
+                      </div>
+                      {active && (
+                        <span className="absolute right-2 top-2 grid h-4 w-4 place-items-center rounded-full bg-[#8faf0e] text-[#1e2a06]">
+                          <Check className="w-2.5 h-2.5" />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {!searchingFonts && !todas && (
+              <button
+                type="button"
+                onClick={() => setTodas(true)}
+                className="mt-2 w-full rounded-lg py-1.5 text-xs font-medium text-neutral-500 hover:bg-neutral-50 hover:text-neutral-800 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
+              >
+                {t("builder.design.allFonts", { n: FONT_OPTIONS.length })}
+              </button>
+            )}
+    </>
   );
 }
 

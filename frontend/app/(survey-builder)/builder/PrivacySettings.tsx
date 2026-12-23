@@ -10,6 +10,7 @@ import { Loader2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { surveyApi, type RetentionAction } from "../surveyApi";
 import { LoadErrorInline } from "@/components/LoadError";
+import { resumen, Tema } from "./panelUi";
 import { useI18n } from "@/lib/i18n";
 
 const DIAS = [30, 90, 180, 365, 730];
@@ -54,7 +55,7 @@ export function PrivacySettings({ surveyId }: { surveyId: string }) {
 
   if (falla !== null)
     return (
-      <div className="mt-5">
+      <Tema id="privacy" icon={ShieldCheck} title={t("builder.privacy.title")} summary={falla}>
         <LoadErrorInline
           message={falla}
           onRetry={() => {
@@ -62,16 +63,26 @@ export function PrivacySettings({ surveyId }: { surveyId: string }) {
             setIntento((n) => n + 1);
           }}
         />
-      </div>
+      </Tema>
     );
-  if (!loaded) return null;
+  if (!loaded)
+    return (
+      <Tema id="privacy" icon={ShieldCheck} title={t("builder.privacy.title")} summary="…">
+        <Loader2 className="h-4 w-4 animate-spin text-neutral-400" />
+      </Tema>
+    );
 
   return (
-    <div className="mt-5 border-t border-neutral-100 pt-4 dark:border-neutral-800">
-      <div className="mb-3 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
-        <ShieldCheck className="h-3 w-3" /> {t("builder.privacy.title")}
-        {saving && <Loader2 className="h-3 w-3 animate-spin" />}
-      </div>
+    <Tema
+      id="privacy"
+      icon={ShieldCheck}
+      title={t("builder.privacy.title")}
+      busy={saving}
+      summary={resumen(
+        anonymous && t("builder.privacy.anonymous"),
+        days ? t("builder.sum.keepDays", { n: days }) : t("builder.sum.keepForever")
+      )}
+    >
 
       <div className="flex items-start gap-2.5 rounded-lg border border-neutral-200 px-3 py-2.5 dark:border-neutral-800">
         <button
@@ -146,6 +157,6 @@ export function PrivacySettings({ surveyId }: { surveyId: string }) {
             : t("builder.privacy.keepHint")}
         </span>
       </label>
-    </div>
+    </Tema>
   );
 }

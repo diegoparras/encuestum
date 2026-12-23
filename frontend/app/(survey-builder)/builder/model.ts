@@ -1626,10 +1626,9 @@ export function rankingCorrectOrder(q: BuilderQuestion): string[] {
 export function builderToEvaluation(
   state: BuilderState
 ): Record<string, any> | null {
-  if (!state.evaluation.enabled) {
-    // Persist a disabled flag so turning it off is saved explicitly.
-    return { ...state.evaluation, questions: {} };
-  }
+  // Con el examen apagado se guarda igual la corrección ya cargada: el servidor
+  // no la usa ni la muestra si `enabled` es falso, y vaciarla acá hacía que
+  // apagar y volver a prender perdiera las respuestas correctas y los puntajes.
   const questions: Record<string, any> = {};
   for (const q of state.questions) {
     if (!q.gradable) continue;
