@@ -177,6 +177,8 @@ Guardá también el volumen `/app_data` (archivos subidos, si no usás R2/S3) y 
 
 **API pública.** Claves por organización en **Integraciones → API pública** (lectura o escritura; se guarda sólo el hash). Documentación navegable en `/api/v1/ext/docs` y OpenAPI en `/api/v1/ext/openapi.json`. Límite: 120 pedidos/min por clave.
 
+**Conectar un campus u otro sistema.** Con una clave de escritura puede crear encuestas en borrador, editarlas y cargar invitados; publicar queda para una persona. Para saber de quién es cada respuesta, activá **Incluir quién respondió** en su webhook: suma `response.respondent` (`email`, `name`, `verified_by`: `invitation` o `lms`, `issuer`), o `null` si no se pudo comprobar. El correo que alguien escribe dentro de una respuesta no cuenta. También se puede preguntar en `GET /api/v1/ext/surveys/{id}/responses/{id}/respondent`.
+
 **Tope de IA.** En la sección **IA** se fija un tope mensual en USD: al 80% se avisa por email a dueños y admins; al 100% se frenan la generación y la corrección con IA (lo pendiente se reintenta solo).
 
 **SSO por organización.** En **Integraciones → Inicio de sesión único** se conecta cualquier proveedor OpenID Connect (Google Workspace, Microsoft Entra ID, Okta, Keycloak…): emisor, client ID/secret y los dominios de email. La URI de redirección a registrar es `<ENCUESTUM_PUBLIC_API_URL>/api/v1/auth/org-sso/callback`. Opcional: alta automática con rol miembro o lector, y SSO obligatorio para esos dominios. (Distinto de la federación de plataforma con Lockatus, `AUTH_MODE=federado`.)

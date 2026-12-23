@@ -21,6 +21,7 @@ router = APIRouter(prefix="/orgs/{org_id}/webhooks", tags=["webhooks"])
 class WebhookCreate(BaseModel):
     url: str
     survey_id: Optional[uuid.UUID] = None
+    include_respondent: bool = False
 
     @field_validator("url")
     @classmethod
@@ -31,11 +32,16 @@ class WebhookCreate(BaseModel):
         return v
 
 
+class WebhookPatch(BaseModel):
+    include_respondent: bool
+
+
 class WebhookOut(BaseModel):
     id: uuid.UUID
     url: str
     survey_id: Optional[uuid.UUID]
     active: bool
+    include_respondent: bool
     secret: str
     created_at: datetime
 
@@ -56,6 +62,7 @@ async def _require_admin(session: AsyncSession, user_id: uuid.UUID, org_id: uuid
 def _out(w: Webhook) -> WebhookOut:
     return WebhookOut(
         id=w.id, url=w.url, survey_id=w.survey_id, active=w.active,
+        include_respondent=w.include_respondent,
         secret=w.secret, created_at=w.created_at,
     )
 
@@ -93,10 +100,46 @@ async def create_webhook(
         s = await session.get(Survey, payload.survey_id)
         if not s or s.org_id != org_id or s.deleted_at is not None:
             raise HTTPException(status_code=404, detail="Encuesta no encontrada")
-    w = Webhook(org_id=org_id, url=payload.url, survey_id=payload.survey_id, created_by=user.id)
+    w = Webhook(org_id=org_id, url=payload.url, survey_id=payload.survey_id, created_by=user.id,
+                include_respondent=payload.include_respondent)
     session.add(w)
+    if w.include_respondent:
+        _anotar_persona(session, w, user)
     await session.commit()
     await session.refresh(w)
+    return _out(w)
+
+
+def _anotar_persona(session: AsyncSession, w: Webhook, user: User) -> None:
+    """Mandar datos de personas a otro sistema queda en el registro. Sólo el
+    host: la URL de un webhook suele llevar una clave adentro."""
+    from urllib.parse import urlparse
+
+    from app.audit import record_event
+
+    record_event(session, action="webhook.respondent", org_id=w.org_id, actor=user, survey_id=w.survey_id,
+                 detail={"host": urlparse(w.url).hostname, "include_respondent": w.include_respondent})
+
+
+@router.patch("/{webhook_id}", response_model=WebhookOut)
+async def update_webhook(
+    org_id: uuid.UUID,
+    webhook_id: uuid.UUID,
+    payload: WebhookPatch,
+    session: AsyncSession = Depends(get_session),
+    user: User = Depends(current_user),
+):
+    """Prender o apagar que el aviso diga quién respondió."""
+    await _require_admin(session, user.id, org_id)
+    w = await session.get(Webhook, webhook_id)
+    if not w or w.org_id != org_id:
+        raise HTTPException(status_code=404, detail="Webhook no encontrado")
+    if w.include_respondent != payload.include_respondent:
+        w.include_respondent = payload.include_respondent
+        session.add(w)
+        _anotar_persona(session, w, user)
+        await session.commit()
+        await session.refresh(w)
     return _out(w)
 
 

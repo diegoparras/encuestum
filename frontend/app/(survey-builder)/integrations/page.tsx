@@ -18,6 +18,7 @@ import {
   createWebhook,
   deleteWebhook,
   listWebhooks,
+  setWebhookRespondent,
   testWebhook,
   type Webhook,
 } from "@/utils/webhooks";
@@ -72,6 +73,7 @@ export default function IntegrationsPage() {
   // Add-webhook form
   const [newUrl, setNewUrl] = useState("");
   const [newSurveyId, setNewSurveyId] = useState("");
+  const [newRespondent, setNewRespondent] = useState(false);
   const [adding, setAdding] = useState(false);
 
   // Per-row UI state
@@ -112,16 +114,32 @@ export default function IntegrationsPage() {
       const webhook = await createWebhook(
         me.active_org_id,
         url,
-        newSurveyId || undefined
+        newSurveyId || undefined,
+        newRespondent
       );
       setWebhooks((prev) => [webhook, ...prev]);
       setNewUrl("");
       setNewSurveyId("");
+      setNewRespondent(false);
       toast.success(t("integrations.toast.added"));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("integrations.toast.addError"));
     } finally {
       setAdding(false);
+    }
+  }
+
+  async function onRespondent(webhook: Webhook, on: boolean) {
+    if (!me) return;
+    // La casilla cambia en el acto y vuelve atrás si no se pudo guardar.
+    const poner = (v: boolean) =>
+      setWebhooks((prev) => prev.map((x) => (x.id === webhook.id ? { ...x, include_respondent: v } : x)));
+    poner(on);
+    try {
+      await setWebhookRespondent(me.active_org_id, webhook.id, on);
+    } catch (err) {
+      poner(!on);
+      toast.error(err instanceof Error ? err.message : t("integrations.api.error"));
     }
   }
 
@@ -189,7 +207,7 @@ export default function IntegrationsPage() {
           <CardTitle>{t("integrations.add.title")}</CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={onAdd} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+          <form onSubmit={onAdd} className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
             <div className="flex-1 space-y-1.5">
               <Label htmlFor="webhookUrl">{t("integrations.add.urlLabel")}</Label>
               <Input
@@ -215,6 +233,9 @@ export default function IntegrationsPage() {
                   </option>
                 ))}
               </Select>
+            </div>
+            <div className="sm:order-last sm:w-full">
+              <RespondentCheck checked={newRespondent} onChange={setNewRespondent} />
             </div>
             <Button type="submit" disabled={adding}>
               {adding ? (
@@ -305,6 +326,11 @@ export default function IntegrationsPage() {
                       </div>
                     </div>
 
+                    <RespondentCheck
+                      checked={w.include_respondent}
+                      onChange={(on) => onRespondent(w, on)}
+                    />
+
                     {show && (
                       <div className="flex items-center gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 dark:border-neutral-800 dark:bg-neutral-950">
                         <code className="min-w-0 flex-1 truncate font-mono text-xs text-neutral-700 dark:text-neutral-300">
@@ -373,5 +399,25 @@ export default function IntegrationsPage() {
           se lleva puesta la página de webhooks. */}
       <MoodleSection />
     </div>
+  );
+}
+
+/** Que el aviso diga quién respondió: manda datos de personas a otro sistema,
+ *  así que se elige destino por destino y dice qué implica. */
+function RespondentCheck({ checked, onChange }: { checked: boolean; onChange: (on: boolean) => void }) {
+  const { t } = useI18n();
+  return (
+    <label className="flex cursor-pointer items-start gap-2.5 text-sm">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="mt-0.5 h-4 w-4 shrink-0 accent-[#8faf0e]"
+      />
+      <span>
+        <span className="font-medium text-neutral-700 dark:text-neutral-300">{t("integrations.respondent.label")}</span>
+        <span className="block text-xs text-neutral-500 dark:text-neutral-400">{t("integrations.respondent.hint")}</span>
+      </span>
+    </label>
   );
 }

@@ -118,3 +118,43 @@ def respondent_identity(
                 break
 
     return name, email
+
+
+async def verified_respondent(session, survey, resp) -> Optional[dict]:
+    """Quién respondió, sólo si está COMPROBADO. None si no se sabe.
+
+    `respondent_identity` deduce de lo que la persona escribió: sirve para
+    mostrar un nombre en una tabla, y no para que otro sistema le anote la
+    respuesta a alguien, porque cualquiera puede escribir el correo de otro.
+    Acá vale una de dos:
+
+    * `invitation`: entró con el código de su invitación, que sigue en la lista.
+    * `lms`: la presentó un campus en un lanzamiento firmado; `issuer` dice cuál
+      (null en el módulo nativo de Moodle).
+    """
+    from sqlmodel import select
+
+    from app.models import LtiPlatform, LtiResourceLink, SurveyInvitee
+
+    if getattr(survey, "anonymous", False):
+        return None
+    if resp.respondent_code:
+        inv = (await session.scalars(
+            select(SurveyInvitee).where(
+                SurveyInvitee.survey_id == survey.id, SurveyInvitee.code == resp.respondent_code
+            )
+        )).first()
+        if inv is None:
+            return None
+        return {"email": inv.email, "name": inv.name, "verified_by": "invitation", "issuer": None}
+    if not resp.respondent_email or not (resp.lti_link_id or resp.lti_sub or resp.mod_site_id):
+        return None
+    issuer = None
+    if resp.lti_link_id:
+        link = await session.get(LtiResourceLink, resp.lti_link_id)
+        if link is not None:
+            if link.anonymous:
+                return None
+            plataforma = await session.get(LtiPlatform, link.platform_id)
+            issuer = plataforma.issuer if plataforma else None
+    return {"email": resp.respondent_email, "name": None, "verified_by": "lms", "issuer": issuer}

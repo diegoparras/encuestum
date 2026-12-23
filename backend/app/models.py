@@ -155,6 +155,11 @@ class Webhook(SQLModel, table=True):
     active: bool = Field(
         sa_column=Column(Boolean, nullable=False, server_default="1"), default=True
     )
+    # Si el aviso dice quién respondió (sólo lo comprobado). Apagado de fábrica:
+    # manda datos de personas a otro sistema, y eso se decide por destino.
+    include_respondent: bool = Field(
+        sa_column=Column(Boolean, nullable=False, server_default="0"), default=False
+    )
     created_by: Optional[uuid.UUID] = Field(
         sa_column=Column(ForeignKey("users.id", ondelete="SET NULL")), default=None
     )

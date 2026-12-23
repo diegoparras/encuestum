@@ -14,9 +14,14 @@ from sqlmodel import select
 LOGGER = logging.getLogger("encuestum.webhooks")
 
 
-def build_payload(survey, resp, event: str = "response.created") -> dict:
+def build_payload(survey, resp, event: str = "response.created", *, incluir_persona: bool = False,
+                  persona: dict | None = None) -> dict:
+    """`respondent` va sólo si el destino lo pidió, y dice únicamente lo que
+    Encuestum comprobó (ver `identity.verified_respondent`). En null significa
+    «no se sabe quién fue»: el receptor no tiene que adivinarlo por las
+    respuestas."""
     grade = resp.grade or {}
-    return {
+    salida = {
         "event": event,
         "survey": {"id": str(survey.id), "slug": survey.slug, "title": survey.title},
         "response": {
@@ -30,6 +35,9 @@ def build_payload(survey, resp, event: str = "response.created") -> dict:
             "needs_review": resp.needs_review,
         },
     }
+    if incluir_persona:
+        salida["response"]["respondent"] = persona
+    return salida
 
 
 def chat_kind(url: str) -> str | None:
@@ -175,7 +183,12 @@ async def deliver_job(payload: dict, ctx) -> dict:
         if not hook or not hook.active or not survey or not resp:
             return {"skipped": True}
         url, secret = hook.url, hook.secret
-        body = build_payload(survey, resp)
+        persona = None
+        if hook.include_respondent:
+            from app.identity import verified_respondent
+
+            persona = await verified_respondent(session, survey, resp)
+        body = build_payload(survey, resp, incluir_persona=hook.include_respondent, persona=persona)
     if not await post_webhook(url, secret, body):
         raise RuntimeError(f"el webhook {url} no aceptó la entrega")
     return {"delivered": True}

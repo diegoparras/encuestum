@@ -15,6 +15,8 @@ export interface Webhook {
   // null → aplica a TODAS las encuestas de la org; con valor → solo a esa.
   survey_id: string | null;
   active: boolean;
+  // Si el aviso dice quién respondió (sólo identidades comprobadas).
+  include_respondent: boolean;
   secret: string;
   created_at: string;
 }
@@ -56,13 +58,25 @@ export function listWebhooks(orgId: string): Promise<Webhook[]> {
 export function createWebhook(
   orgId: string,
   url: string,
-  surveyId?: string | null
+  surveyId?: string | null,
+  includeRespondent = false
 ): Promise<Webhook> {
-  const body: { url: string; survey_id?: string } = { url };
+  const body: { url: string; survey_id?: string; include_respondent: boolean } = {
+    url,
+    include_respondent: includeRespondent,
+  };
   if (surveyId) body.survey_id = surveyId;
   return request<Webhook>(`/api/v1/orgs/${orgId}/webhooks`, {
     method: "POST",
     body: JSON.stringify(body),
+  });
+}
+
+// Prende o apaga que el aviso diga quién respondió.
+export function setWebhookRespondent(orgId: string, id: string, on: boolean): Promise<Webhook> {
+  return request<Webhook>(`/api/v1/orgs/${orgId}/webhooks/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ include_respondent: on }),
   });
 }
 

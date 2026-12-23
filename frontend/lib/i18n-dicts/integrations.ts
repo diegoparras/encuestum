@@ -4,6 +4,8 @@ import type { Lang } from "../i18n";
 // la de LTI 1.3 y la del módulo nativo `mod_encuestum`).
 export const dict: Record<Lang, Record<string, string>> = {
   en: {
+    "integrations.respondent.label": "Include who responded",
+    "integrations.respondent.hint": "Sends their name and email, only when they came in with their invitation or from the campus. Never on anonymous surveys.",
     "integrations.api.mcp": "To use it from Claude or another AI assistant (MCP):",
     "integrations.sso.title": "Single sign-on (SSO)",
     "integrations.sso.intro": "People with your organization's email sign in with your identity provider (Google Workspace, Microsoft Entra ID, Okta, Keycloak or any OpenID Connect provider).",
@@ -25,7 +27,7 @@ export const dict: Record<Lang, Record<string, string>> = {
     "integrations.add.chatHint": "Slack, Microsoft Teams and Discord webhook URLs are detected automatically and receive a readable message.",
     "integrations.api.title": "Public API",
     "integrations.api.docs": "API documentation",
-    "integrations.api.intro": "Read surveys, responses and summaries from your BI, CRM or scripts, and load invitees. Each key belongs to this organization.",
+    "integrations.api.intro": "Read surveys, responses and summaries, create surveys and load invitees from your campus, BI, CRM or scripts. Each key belongs to this organization.",
     "integrations.api.name": "Key name",
     "integrations.api.scope": "Permissions",
     "integrations.api.scope.read": "Read only",
@@ -201,6 +203,8 @@ export const dict: Record<Lang, Record<string, string>> = {
     "integrations.mod.toast.linkError": "Couldn't generate the connection link",
   },
   es: {
+    "integrations.respondent.label": "Incluir quién respondió",
+    "integrations.respondent.hint": "Manda su nombre y su correo, sólo si entró con su invitación o desde el campus. Nunca en encuestas anónimas.",
     "integrations.api.mcp": "Para usarla desde Claude u otro asistente de IA (MCP):",
     "integrations.sso.title": "Inicio de sesión único (SSO)",
     "integrations.sso.intro": "Quien tenga el email de tu organización entra con su proveedor de identidad (Google Workspace, Microsoft Entra ID, Okta, Keycloak o cualquier proveedor OpenID Connect).",
@@ -222,7 +226,7 @@ export const dict: Record<Lang, Record<string, string>> = {
     "integrations.add.chatHint": "Las URLs de webhooks de Slack, Microsoft Teams y Discord se detectan solas y reciben un mensaje legible.",
     "integrations.api.title": "API pública",
     "integrations.api.docs": "Documentación de la API",
-    "integrations.api.intro": "Leé encuestas, respuestas y resúmenes desde tu BI, CRM o scripts, y cargá invitados. Cada clave es de esta organización.",
+    "integrations.api.intro": "Leé encuestas, respuestas y resúmenes, creá encuestas y cargá invitados desde tu campus, BI, CRM o scripts. Cada clave es de esta organización.",
     "integrations.api.name": "Nombre de la clave",
     "integrations.api.scope": "Permisos",
     "integrations.api.scope.read": "Sólo lectura",
@@ -398,6 +402,8 @@ export const dict: Record<Lang, Record<string, string>> = {
     "integrations.mod.toast.linkError": "No se pudo generar el link de conexión",
   },
   fr: {
+    "integrations.respondent.label": "Inclure qui a répondu",
+    "integrations.respondent.hint": "Envoie son nom et son e-mail, uniquement si la personne est entrée avec son invitation ou depuis le campus. Jamais pour les enquêtes anonymes.",
     "integrations.api.mcp": "Pour l'utiliser depuis Claude ou un autre assistant IA (MCP) :",
     "integrations.sso.title": "Authentification unique (SSO)",
     "integrations.sso.intro": "Les personnes disposant de l'adresse e-mail de votre organisation se connectent via votre fournisseur d'identité (Google Workspace, Microsoft Entra ID, Okta, Keycloak ou tout fournisseur OpenID Connect).",
@@ -595,6 +601,8 @@ export const dict: Record<Lang, Record<string, string>> = {
     "integrations.mod.toast.linkError": "Impossible de générer le lien de connexion",
   },
   pt: {
+    "integrations.respondent.label": "Incluir quem respondeu",
+    "integrations.respondent.hint": "Envia o nome e o e-mail, só se a pessoa entrou com o convite ou pelo campus. Nunca em pesquisas anônimas.",
     "integrations.api.mcp": "Para usá-la no Claude ou em outro assistente de IA (MCP):",
     "integrations.sso.title": "Login único (SSO)",
     "integrations.sso.intro": "Pessoas com o e-mail da sua organização entram pelo seu provedor de identidade (Google Workspace, Microsoft Entra ID, Okta, Keycloak ou qualquer provedor OpenID Connect).",
@@ -792,6 +800,8 @@ export const dict: Record<Lang, Record<string, string>> = {
     "integrations.mod.toast.linkError": "Não foi possível gerar o link de conexão",
   },
   it: {
+    "integrations.respondent.label": "Includi chi ha risposto",
+    "integrations.respondent.hint": "Invia nome ed e-mail, solo se la persona è entrata con il suo invito o dal campus. Mai nei sondaggi anonimi.",
     "integrations.api.mcp": "Per usarla da Claude o da un altro assistente IA (MCP):",
     "integrations.sso.title": "Single sign-on (SSO)",
     "integrations.sso.intro": "Chi ha l'email della tua organizzazione accede tramite il tuo provider di identità (Google Workspace, Microsoft Entra ID, Okta, Keycloak o qualsiasi provider OpenID Connect).",
@@ -989,6 +999,8 @@ export const dict: Record<Lang, Record<string, string>> = {
     "integrations.mod.toast.linkError": "Impossibile generare il link di connessione",
   },
   zh: {
+    "integrations.respondent.label": "包含答题人信息",
+    "integrations.respondent.hint": "仅当答题人通过邀请或校园平台进入时，才发送其姓名和邮箱。匿名问卷绝不发送。",
     "integrations.api.mcp": "如需在 Claude 或其他 AI 助手中使用（MCP）：",
     "integrations.sso.title": "单点登录（SSO）",
     "integrations.sso.intro": "拥有你组织邮箱的用户将通过你的身份提供商登录（Google Workspace、Microsoft Entra ID、Okta、Keycloak 或任何 OpenID Connect 提供商）。",
@@ -1186,6 +1198,8 @@ export const dict: Record<Lang, Record<string, string>> = {
     "integrations.mod.toast.linkError": "无法生成连接链接",
   },
   ja: {
+    "integrations.respondent.label": "回答者の情報を含める",
+    "integrations.respondent.hint": "招待または学習プラットフォームから参加した場合のみ、名前とメールアドレスを送信します。匿名アンケートでは送信しません。",
     "integrations.api.mcp": "Claude や他の AI アシスタントから使うには（MCP）：",
     "integrations.sso.title": "シングルサインオン（SSO）",
     "integrations.sso.intro": "組織のメールアドレスを持つユーザーは、ID プロバイダー（Google Workspace、Microsoft Entra ID、Okta、Keycloak、または任意の OpenID Connect プロバイダー）でサインインします。",
