@@ -6,7 +6,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
 
 # 1) Build del frontend → salida standalone (.next/standalone)
-FROM node:20-slim AS frontend
+FROM node:24-bookworm-slim AS frontend
 WORKDIR /app/frontend
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY frontend/package.json frontend/package-lock.json* ./
@@ -17,7 +17,7 @@ ENV NEXT_PUBLIC_API_URL=""
 RUN npm run build
 
 # 2) Imagen final: Node (para el server standalone) + Python (FastAPI) + nginx
-FROM node:20-slim AS runtime
+FROM node:24-bookworm-slim AS runtime
 WORKDIR /app
 
 RUN apt-get update \

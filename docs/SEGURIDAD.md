@@ -48,6 +48,12 @@ encuesta, submit, reset, verificación, subida de archivos, grade-question, trac
 | `ENCUESTUM_RATE_LIMIT_ENABLED` | `true` | Prende/apaga el limiter. |
 | `ENCUESTUM_REDIS_URL` | — | Si lo definís, el limiter usa Redis. **Necesario si corrés más de una instancia** (si no, cada instancia cuenta por separado). |
 
+- En el login, el PIN y los códigos de invitación cuentan sólo los intentos **fallidos**:
+  un curso entero entrando con la clave correcta desde la misma red no se frena.
+- Los envíos se cuentan **por persona** cuando se sabe quién es (invitación, LMS); si no,
+  por dirección de red, con un tope pensado para un aula (120 por minuto y encuesta).
+- Si igual se llega al tope, la respuesta queda guardada en el dispositivo y se reintenta sola.
+
 ---
 
 ## 3. Detrás de un proxy (IP real) — `TRUST_PROXY`
@@ -75,6 +81,10 @@ El guard bloquea destinos hacia IPs **privadas / loopback / link-local / metadat
 evitar SSRF (que alguien apunte un webhook, o una plataforma LTI, a
 `http://169.254.169.254/…` o a tu red interna).
 
+Al salir, el nombre se resuelve **una sola vez** y se conecta a esa misma dirección: un DNS
+que contesta algo distinto la segunda vez no sirve para esquivar el guard. (Con un proxy de
+salida, `HTTPS_PROXY`, el que conecta es el proxy y queda sólo la validación previa.)
+
 | Variable | Default | Descripción |
 |---|---|---|
 | `ENCUESTUM_ALLOW_PRIVATE_OUTBOUND` | `false` | Permite salidas a IPs internas (webhooks, LLM local, y también LTI: JWKS y AGS hacia un Moodle en tu propia red). **Dejalo en `false` en multi-tenant.** Solo activalo en self-host de un solo tenant que usa un LLM local (ej. Ollama en `localhost`) o un Moodle en una red privada. |
@@ -96,6 +106,8 @@ evitar SSRF (que alguien apunte un webhook, o una plataforma LTI, a
 | `ENCUESTUM_SESSION_TTL_DAYS` | `30` | Duración de la sesión. |
 
 - Passwords con **bcrypt**. Sesión por **JWT firmado** en cookie **HttpOnly**.
+- Cambiar o recuperar la contraseña **cierra las otras sesiones**; el enlace de
+  recuperación sirve una sola vez.
 - Si arranca sin `SESSION_SECRET`, el server **loguea una advertencia** (usa uno efímero).
 
 ---
@@ -148,6 +160,13 @@ usen o no un LMS.
 | `ENCUESTUM_ALLOW_REGISTRATION` | `true` | Auto-registro público. Ponelo en `false` para cerrar el alta de cuentas. |
 | `ENCUESTUM_REQUIRE_EMAIL_VERIFICATION` | `false` | Exige email verificado antes de ingresar. Requiere SMTP configurado (si no, nadie podría verificar). |
 
+### SSO de una organización
+
+El SSO que configura una organización vale sólo para los dominios de email que **probó** que
+son suyos, con un registro TXT en `_encuestum.<dominio>` (Integraciones → SSO lo muestra y lo
+verifica). Sin esa prueba, cualquiera que administre una organización podría entrar a la
+cuenta de una persona de otra. Los que carga un super-admin quedan aprobados al guardar.
+
 ---
 
 ## 8. Super-admin de la plataforma
@@ -176,6 +195,11 @@ Y **quién ve el resultado de la corrección** (`results_mode`): `immediate`, `o
 ---
 
 ## 10. Aislamiento multi-tenant
+
+El alcance por carpeta de cada persona rige al leer **y al escribir**, y quien sólo lee no ve
+los códigos de invitación. En una encuesta **anónima** no se guarda nada que permita unir a
+una persona con su respuesta (de cuándo respondió queda sólo el día). Borrar a una persona
+borra también sus archivos, y en el registro queda la huella de su email, no el email.
 
 Todo está scopeado por **organización**: encuestas, respuestas, miembros, proveedores de
 IA y uso. Las operaciones administrativas (borrar encuesta/respuesta, exportar, invitados,

@@ -98,6 +98,13 @@ def sign(secret: str, body: bytes) -> str:
     return "sha256=" + hmac.new(secret.encode("utf-8"), body, hashlib.sha256).hexdigest()
 
 
+def _donde(url: str) -> str:
+    """El host, para los logs: la URL de Slack, Teams o Discord ES la clave."""
+    from urllib.parse import urlparse
+
+    return urlparse(url or "").hostname or "?"
+
+
 async def post_webhook(url: str, secret: str, payload: dict, event: str = "response.created") -> bool:
     from app.net_guard import UnsafeUrlError, assert_public_url, safe_client
 
@@ -109,7 +116,7 @@ async def post_webhook(url: str, secret: str, payload: dict, event: str = "respo
     try:
         assert_public_url(url)
     except UnsafeUrlError as exc:
-        LOGGER.warning("webhook %s bloqueado por el guard SSRF: %s", url, exc)
+        LOGGER.warning("webhook %s bloqueado por el guard SSRF: %s", _donde(url), exc)
         return False
 
     kind = chat_kind(url)
@@ -126,11 +133,11 @@ async def post_webhook(url: str, secret: str, payload: dict, event: str = "respo
         async with safe_client(timeout=10) as client:
             resp = await client.post(url, content=body, headers=headers)
         if resp.status_code >= 400:
-            LOGGER.warning("webhook %s -> HTTP %s", url, resp.status_code)
+            LOGGER.warning("webhook %s -> HTTP %s", _donde(url), resp.status_code)
             return False
         return True
     except Exception as exc:  # noqa: BLE001
-        LOGGER.warning("webhook %s failed: %s", url, exc)
+        LOGGER.warning("webhook %s failed: %s", _donde(url), exc)
         return False
 
 
@@ -188,7 +195,7 @@ async def deliver_job(payload: dict, ctx) -> dict:
             persona = await verified_respondent(session, survey, resp)
         body = build_payload(survey, resp, incluir_persona=hook.include_respondent, persona=persona)
     if not await post_webhook(url, secret, body):
-        raise RuntimeError(f"el webhook {url} no aceptó la entrega")
+        raise RuntimeError(f"el webhook {_donde(url)} no aceptó la entrega")
     return {"delivered": True}
 
 
