@@ -13,6 +13,8 @@ import {
   ExternalLink,
   ListChecks,
   Check,
+  MoreHorizontal,
+  Share2,
 } from "lucide-react";
 import { GraduationCap, Sparkles, Palette, SpellCheck2, Undo2, Redo2, Keyboard, History, Library, Languages, MessageSquare, X } from "lucide-react";
 import { useUndoHistory } from "@/lib/useUndoHistory";
@@ -48,12 +50,13 @@ import {
 } from "../../../builder/model";
 import { QuestionListPanel } from "../../../builder/QuestionListPanel";
 import { PropertiesPanel } from "../../../builder/PropertiesPanel";
-import { AccentPicker } from "../../../builder/AccentPicker";
 import { DesignPanel } from "../../../builder/DesignPanel";
 import { GenerateDialog } from "../../../builder/GenerateDialog";
 import { WordingReviewDialog } from "../../../builder/WordingReview";
 import { LanguagesDialog } from "../../../builder/LanguagesDialog";
 import { CommentsPanel } from "../../../Colaboracion";
+import { ShareDialog } from "../../../ShareDialog";
+import { Menu, type MenuItem } from "@/components/ui/menu";
 import { useMe } from "../../../MeContext";
 import { VersionHistoryDialog } from "../../../builder/VersionHistory";
 import { BankDialog, type ElementsToInsert } from "../../../builder/BankDialog";
@@ -104,7 +107,6 @@ export default function SurveyEditorPage() {
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [dirty, setDirty] = useState(false);
-  const [savedTick, setSavedTick] = useState(false);
   // Estado del autosave: alimenta el indicador junto al botón Guardar.
   const [autoStatus, setAutoStatus] = useState<"idle" | "saving" | "saved" | "error" | "conflict">(
     "idle"
@@ -126,6 +128,8 @@ export default function SurveyEditorPage() {
   const [versionsOpen, setVersionsOpen] = useState(false);
   const [bankOpen, setBankOpen] = useState(false);
   const [designOpen, setDesignOpen] = useState(false);
+  // Cartel de compartir: se abre solo al publicar ("nueva") y con el botón.
+  const [shareOpen, setShareOpen] = useState<false | "nueva" | "link">(false);
   const [lastUsage, setLastUsage] = useState<UsageInfo | null>(null);
   const sumarUso = useCallback(
     (u: UsageInfo) =>
@@ -385,8 +389,10 @@ export default function SurveyEditorPage() {
   // Actions -----------------------------------------------------------------
   // Guarda la encuesta. Con `silent: true` (autosave) no molesta al usuario:
   // sin alert de error (solo el indicador "Sin guardar") y sin tilde del botón.
-  async function save(opts: { silent?: boolean; force?: boolean } = {}) {
-    if (!state || savingRef.current || soloLectura) return;
+  // Devuelve si quedó guardado: publicar o traducir con un guardado fallido
+  // sacaría a la calle una versión vieja sin que nadie se entere.
+  async function save(opts: { silent?: boolean; force?: boolean } = {}): Promise<boolean> {
+    if (!state || savingRef.current || soloLectura) return false;
     savingRef.current = true;
     const seqAtStart = changeSeqRef.current;
     setSaving(true);
@@ -423,28 +429,36 @@ export default function SurveyEditorPage() {
         );
       } else {
         setAutoStatus("idle"); // limpia un "Sin guardar" previo
-        setSavedTick(true);
-        setTimeout(() => setSavedTick(false), 1800);
       }
+      return true;
     } catch (e: any) {
       if (e?.status === 409) {
         // Conflicto de edición: el autosave se detiene (seguir guardando
         // pisaría el trabajo ajeno). Se decide a mano: recargar o sobrescribir.
         setAutoStatus("conflict");
         if (!opts.silent) forzar = window.confirm(t("builder.page.conflictConfirm"));
-        return;
+        if (!forzar) return false;
+      } else {
+        // El autosave no spamea toasts: deja el indicador rojo y reintenta con
+        // el próximo cambio. El aviso ruidoso queda para el guardado manual.
+        setAutoStatus("error");
+        if (!opts.silent) toast.error(e?.message || t("builder.page.saveError"));
+        return false;
       }
-      // El autosave no spamea toasts: deja el indicador rojo y reintenta con
-      // el próximo cambio. El aviso ruidoso queda para el guardado manual.
-      setAutoStatus("error");
-      if (!opts.silent) alert(e?.message || t("builder.page.saveError"));
     } finally {
       savingRef.current = false;
       setSaving(false);
     }
     // Recién acá, con el guardado anterior cerrado: "sobrescribir" vuelve a
     // guardar sin la huella, a sabiendas de que pisa el cambio ajeno.
-    if (forzar) await save({ force: true });
+    return forzar ? save({ force: true }) : false;
+  }
+
+  // Deja todo lo escrito en el servidor antes de seguir. Si justo había un
+  // autoguardado en viaje, lo espera (guarda una foto anterior a lo último).
+  async function guardarTodo(silent = false): Promise<boolean> {
+    for (let i = 0; savingRef.current && i < 100; i++) await new Promise((r) => setTimeout(r, 100));
+    return saveRef.current({ silent });
   }
 
   // El autosave siempre reutiliza el MISMO save() de arriba (última versión,
@@ -510,17 +524,35 @@ export default function SurveyEditorPage() {
     return () => clearTimeout(timer);
   }, [dirty, state, language, genOpen, publishing, autoStatus]);
 
-  async function togglePublish() {
+  async function publicar() {
+    if (!state?.questions.length && !state?.passthrough.length) {
+      toast.error(t("builder.page.publishEmpty"));
+      return;
+    }
     setPublishing(true);
     try {
-      if (dirty) await save();
-      const updated =
-        status === "published"
-          ? await surveyApi.close(id)
-          : await surveyApi.publish(id);
+      // Si no se pudo guardar no se publica: `save` ya avisó por qué.
+      if (dirty && !(await guardarTodo())) return;
+      const updated = await surveyApi.publish(id);
       setStatus(updated.status);
+      if (updated.status === "published") setShareOpen("nueva");
+      // Con aprobación obligatoria, "publicar" queda como pedido.
+      else if (updated.approval?.state === "pending") toast.success(t("collab.approval.requested"));
     } catch (e: any) {
-      alert(e?.message || t("builder.page.statusError"));
+      toast.error(e?.message || t("builder.page.statusError"));
+    } finally {
+      setPublishing(false);
+    }
+  }
+
+  async function cerrar() {
+    if (!window.confirm(t("share.closeConfirm"))) return;
+    setPublishing(true);
+    try {
+      setStatus((await surveyApi.close(id)).status);
+      toast.success(t("share.closed"));
+    } catch (e: any) {
+      toast.error(e?.message || t("builder.page.statusError"));
     } finally {
       setPublishing(false);
     }
@@ -570,7 +602,7 @@ export default function SurveyEditorPage() {
 
   if (!state) {
     return (
-      <div className="h-screen grid place-items-center text-neutral-400 dark:text-neutral-500 text-sm">
+      <div className="h-[calc(100dvh-3.5rem-1px)] grid place-items-center text-neutral-400 dark:text-neutral-500 text-sm">
         <span className="inline-flex items-center gap-2">
           <Loader2 className="w-4 h-4 animate-spin" /> {t("builder.page.loadingEditor")}
         </span>
@@ -580,6 +612,50 @@ export default function SurveyEditorPage() {
 
   const isPublished = status === "published";
   const accentFg = readableForeground(state.accent);
+  const guardarTxt = saving
+    ? t("builder.page.saving")
+    : dirty
+      ? t("builder.page.save")
+      : t("builder.page.saved");
+  const barra =
+    "shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-100 dark:text-neutral-200 dark:hover:bg-neutral-800";
+  const vacia = !state.questions.length;
+  // Lo que en pantalla ancha ya está en la barra se esconde acá (`lg:hidden`…).
+  const menu: MenuItem[] = [
+    ...(soloLectura
+      ? []
+      : ([
+          { key: "undo", label: t("builder.page.undo"), icon: Undo2, onClick: historia.undo, disabled: !historia.canUndo, className: "sm:hidden" },
+          { key: "redo", label: t("builder.page.redo"), icon: Redo2, onClick: historia.redo, disabled: !historia.canRedo, className: "sm:hidden" },
+          { key: "s0", separator: true, className: "sm:hidden" },
+          { key: "ai", label: t("builder.page.ai"), hint: t("builder.page.aiTitle"), icon: Sparkles, onClick: () => setGenOpen(true), className: "lg:hidden" },
+          { key: "bank", label: t("builder.page.bank"), hint: t("builder.bank.title"), icon: Library, onClick: () => setBankOpen(true), className: "xl:hidden" },
+          { key: "design", label: t("builder.page.design"), hint: t("builder.page.designTitle"), icon: Palette, onClick: () => setDesignOpen(true), className: "lg:hidden" },
+          {
+            key: "exam",
+            label: state.evaluation.enabled ? t("builder.page.examOff") : t("builder.page.examOn"),
+            icon: GraduationCap,
+            onClick: toggleEvaluation,
+            className: "xl:hidden",
+          },
+          { key: "lang", label: t("builder.page.languages"), hint: t("builder.lang.title"), icon: Languages, onClick: () => setLangOpen(true), disabled: vacia },
+          { key: "wording", label: t("builder.page.wording"), hint: t("builder.page.wordingTitle"), icon: SpellCheck2, onClick: () => setWordingOpen(true), disabled: vacia },
+          { key: "versions", label: t("builder.versions.title"), icon: History, onClick: () => setVersionsOpen(true) },
+        ] satisfies MenuItem[])),
+    { key: "comments", label: t("builder.page.comments"), icon: MessageSquare, onClick: () => setCommentsOpen(true) },
+    { key: "s1", separator: true },
+    { key: "responses", label: t("builder.page.responses"), icon: ListChecks, href: `/surveys/${id}`, className: "xl:hidden" },
+    ...(isPublished
+      ? [{ key: "view", label: t("builder.page.view"), icon: ExternalLink, onClick: () => window.open(`/s/${slug}`, "_blank", "noopener") }]
+      : []),
+    { key: "keys", label: t("builder.page.shortcuts"), icon: Keyboard, onClick: () => setAtajosOpen(true), className: "max-sm:hidden" },
+    ...(isPublished && !soloLectura
+      ? ([
+          { key: "s2", separator: true },
+          { key: "close", label: t("share.closeSurvey"), hint: t("share.closeHint"), icon: Lock, danger: true, onClick: cerrar },
+        ] satisfies MenuItem[])
+      : []),
+  ];
 
   return (
     <>
@@ -591,221 +667,140 @@ export default function SurveyEditorPage() {
         </button>
       </div>
     )}
-    <fieldset disabled={soloLectura} className="contents">
-    {/* Alto = pantalla menos el header del panel (3.5rem) y el padding del
-        contenedor (py-6 / sm:py-8): con h-screen la página scrolleaba y, en
-        tablet, la barra del editor quedaba tapada por el header fijo. */}
-    <div className="flex h-[calc(100dvh-6.5rem)] flex-col bg-neutral-50 dark:bg-neutral-950 sm:h-[calc(100dvh-7.5rem)]">
-      {/* Top bar */}
-      <header className="flex items-center gap-3 px-4 h-14 border-b border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shrink-0">
+    {/* Alto = pantalla menos el header del panel (3.5rem y su borde): el editor ocupa
+        todo el ancho y nunca scrollea la página, sólo sus paneles. */}
+    <div className="flex h-[calc(100dvh-3.5rem-1px)] flex-col bg-neutral-50 dark:bg-neutral-950">
+      {/* Barra: guardar y publicar están SIEMPRE a la vista. Lo de uso frecuente
+          aparece a medida que hay lugar; lo demás vive en el menú «Más». */}
+      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-neutral-200 bg-white px-2 dark:border-neutral-800 dark:bg-neutral-900 sm:px-4 lg:gap-3">
         <Link
           href="/surveys"
-          className="inline-flex items-center gap-1 text-sm text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100"
+          aria-label={t("builder.page.surveys")}
+          title={t("builder.page.surveys")}
+          className="rounded-md p-1.5 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="h-4 w-4" />
         </Link>
         <input
           value={state.title}
+          readOnly={soloLectura}
           onChange={(e) => mutate((prev) => ({ ...prev, title: e.target.value }))}
           placeholder={t("builder.page.titlePlaceholder")}
-          className="min-w-[9rem] flex-1 text-sm font-semibold bg-transparent outline-none border-b border-transparent focus:border-neutral-300 dark:focus:border-neutral-600 py-1"
+          aria-label={t("builder.page.titlePlaceholder")}
+          className="min-w-0 flex-1 truncate border-b border-transparent bg-transparent py-1 text-sm font-semibold outline-none hover:border-neutral-200 focus:border-neutral-400 dark:hover:border-neutral-700 dark:focus:border-neutral-500 sm:text-base"
+        />
+        <span className="hidden sm:contents">
+          <StatusBadge status={status} />
+        </span>
+
+        {!soloLectura && (
+          <>
+            <div className="hidden shrink-0 items-center sm:flex">
+              <button
+                onClick={historia.undo}
+                disabled={!historia.canUndo}
+                title={`${t("builder.page.undo")} (Ctrl+Z)`}
+                aria-label={t("builder.page.undo")}
+                className="rounded-md p-1.5 text-neutral-600 hover:bg-neutral-100 disabled:opacity-30 dark:text-neutral-300 dark:hover:bg-neutral-800"
+              >
+                <Undo2 className="h-4 w-4" />
+              </button>
+              <button
+                onClick={historia.redo}
+                disabled={!historia.canRedo}
+                title={`${t("builder.page.redo")} (Ctrl+Shift+Z)`}
+                aria-label={t("builder.page.redo")}
+                className="rounded-md p-1.5 text-neutral-600 hover:bg-neutral-100 disabled:opacity-30 dark:text-neutral-300 dark:hover:bg-neutral-800"
+              >
+                <Redo2 className="h-4 w-4" />
+              </button>
+            </div>
+            <button onClick={() => setGenOpen(true)} className={`${barra} hidden lg:inline-flex`} title={t("builder.page.aiTitle")}>
+              <Sparkles className="h-4 w-4" /> {t("builder.page.ai")}
+            </button>
+            <button onClick={() => setBankOpen(true)} className={`${barra} hidden xl:inline-flex`} title={t("builder.bank.title")}>
+              <Library className="h-4 w-4" /> {t("builder.page.bank")}
+            </button>
+            <button onClick={() => setDesignOpen(true)} className={`${barra} hidden lg:inline-flex`} title={t("builder.page.designTitle")}>
+              <Palette className="h-4 w-4" /> {t("builder.page.design")}
+            </button>
+            <button
+              onClick={toggleEvaluation}
+              aria-pressed={state.evaluation.enabled}
+              className={`${barra} hidden xl:inline-flex`}
+              style={state.evaluation.enabled ? { backgroundColor: state.accent, color: accentFg } : undefined}
+              title={t("builder.page.examTitle")}
+            >
+              <GraduationCap className="h-4 w-4" /> {t("builder.page.exam")}
+            </button>
+          </>
+        )}
+        <Link href={`/surveys/${id}`} className={`${barra} ${soloLectura ? "inline-flex" : "hidden xl:inline-flex"}`}>
+          <ListChecks className="h-4 w-4" /> {t("builder.page.responses")}
+        </Link>
+
+        <Menu
+          label={t("builder.page.more")}
+          trigger={<MoreHorizontal className="h-5 w-5" />}
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
+          items={menu}
         />
 
-        <StatusBadge status={status} />
-
-        {/* La barra se desliza en horizontal si no entra (tablet). */}
-        <div className="flex min-w-0 max-w-[62vw] shrink items-center gap-2 overflow-x-auto whitespace-nowrap [scrollbar-width:thin] xl:max-w-none xl:shrink-0 [&>*]:shrink-0">
-          <div className="inline-flex shrink-0 items-center rounded-lg border border-neutral-200 dark:border-neutral-800">
+        {!soloLectura && (
+          <>
+            {/* Sólo se muestra si hay algo que atender: que está todo guardado
+                ya lo dice el botón. */}
+            {autoStatus === "conflict" ? (
+              <button
+                onClick={() => reload()}
+                className="hidden max-w-[11rem] text-left text-xs font-medium leading-tight text-red-600 underline dark:text-red-400 sm:block"
+                title={t("builder.page.conflictTitle")}
+              >
+                {t("builder.page.conflict")}
+              </button>
+            ) : autoStatus === "error" ? (
+              <span role="status" className="hidden shrink-0 text-xs font-medium text-red-600 dark:text-red-400 sm:block" title={t("builder.page.unsavedTitle")}>
+                {t("builder.page.unsaved")}
+              </span>
+            ) : null}
             <button
-              onClick={historia.undo}
-              disabled={!historia.canUndo}
-              title={`${t("builder.page.undo")} (Ctrl+Z)`}
-              aria-label={t("builder.page.undo")}
-              className="p-1.5 text-neutral-600 hover:bg-neutral-50 disabled:opacity-30 dark:text-neutral-300 dark:hover:bg-neutral-800"
+              onClick={() => save()}
+              disabled={saving || !dirty}
+              aria-label={guardarTxt}
+              title={`${guardarTxt}${dirty && !saving ? " (Ctrl+S)" : ""}`}
+              className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-sm font-medium sm:min-w-[7.25rem] sm:px-3 ${
+                autoStatus === "error" || autoStatus === "conflict"
+                  ? "border-red-300 text-red-700 dark:border-red-800 dark:text-red-300"
+                  : dirty && !saving
+                    ? "border-neutral-300 text-neutral-800 hover:bg-neutral-50 dark:border-neutral-600 dark:text-neutral-100 dark:hover:bg-neutral-800"
+                    : "border-transparent text-neutral-500 dark:text-neutral-400"
+              }`}
             >
-              <Undo2 className="w-4 h-4" />
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : dirty ? <Save className="h-4 w-4" /> : <Check className="h-4 w-4" />}
+              <span className="hidden sm:inline">{guardarTxt}</span>
             </button>
-            <button
-              onClick={historia.redo}
-              disabled={!historia.canRedo}
-              title={`${t("builder.page.redo")} (Ctrl+Shift+Z)`}
-              aria-label={t("builder.page.redo")}
-              className="p-1.5 text-neutral-600 hover:bg-neutral-50 disabled:opacity-30 dark:text-neutral-300 dark:hover:bg-neutral-800"
-            >
-              <Redo2 className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => setVersionsOpen(true)}
-              title={t("builder.versions.title")}
-              aria-label={t("builder.versions.title")}
-              className="p-1.5 text-neutral-500 hover:bg-neutral-50 dark:text-neutral-400 dark:hover:bg-neutral-800"
-            >
-              <History className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => setAtajosOpen(true)}
-              title={`${t("builder.page.shortcuts")} (?)`}
-              aria-label={t("builder.page.shortcuts")}
-              className="p-1.5 text-neutral-500 hover:bg-neutral-50 dark:text-neutral-400 dark:hover:bg-neutral-800"
-            >
-              <Keyboard className="w-4 h-4" />
-            </button>
-          </div>
-          <Link
-            href={`/surveys/${id}`}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 dark:border-neutral-800 px-2.5 py-1.5 text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800"
-            title={t("builder.page.responsesTitle")}
-          >
-            <ListChecks className="w-4 h-4" /> {t("builder.page.responses")}
-          </Link>
-
+          </>
+        )}
+        {(isPublished || !soloLectura) && (
           <button
-            onClick={toggleEvaluation}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
-              state.evaluation.enabled
-                ? "border-transparent text-white"
-                : "border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800"
-            }`}
-            style={
-              state.evaluation.enabled
-                ? { backgroundColor: state.accent, color: accentFg }
-                : undefined
-            }
-            title={t("builder.page.examTitle")}
-          >
-            <GraduationCap className="w-4 h-4" /> {t("builder.page.exam")}
-          </button>
-
-          <button
-            onClick={() => setGenOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 dark:border-neutral-800 px-2.5 py-1.5 text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800"
-            title={t("builder.page.aiTitle")}
-          >
-            <Sparkles className="w-4 h-4" /> {t("builder.page.ai")}
-          </button>
-
-          <button
-            onClick={() => setBankOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 dark:border-neutral-800 px-2.5 py-1.5 text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800"
-            title={t("builder.bank.title")}
-          >
-            <Library className="w-4 h-4" /> {t("builder.page.bank")}
-          </button>
-
-          <button
-            onClick={() => setCommentsOpen((v) => !v)}
-            aria-pressed={commentsOpen}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 dark:border-neutral-800 px-2.5 py-1.5 text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800"
-            title={t("collab.title")}
-          >
-            <MessageSquare className="w-4 h-4" /> {t("builder.page.comments")}
-          </button>
-
-          <button
-            onClick={() => setLangOpen(true)}
-            disabled={!state.questions.length}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 dark:border-neutral-800 px-2.5 py-1.5 text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 disabled:opacity-50"
-            title={t("builder.lang.title")}
-          >
-            <Languages className="w-4 h-4" /> {t("builder.page.languages")}
-          </button>
-
-          <button
-            onClick={() => setWordingOpen(true)}
-            disabled={!state.questions.length}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 dark:border-neutral-800 px-2.5 py-1.5 text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 disabled:opacity-50"
-            title={t("builder.page.wordingTitle")}
-          >
-            <SpellCheck2 className="w-4 h-4" /> {t("builder.page.wording")}
-          </button>
-
-          <button
-            onClick={() => setDesignOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 dark:border-neutral-800 px-2.5 py-1.5 text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800"
-            title={t("builder.page.designTitle")}
-          >
-            <Palette className="w-4 h-4" /> {t("builder.page.design")}
-          </button>
-
-          <AccentPicker
-            value={state.accent}
-            onChange={(accent) => mutate((prev) => ({ ...prev, accent }))}
-          />
-
-          {isPublished && (
-            <a
-              href={`/s/${slug}`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 dark:border-neutral-800 px-2.5 py-1.5 text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800"
-            >
-              {t("builder.page.view")} <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-          )}
-
-          {/* Indicador de autosave: guardando / guardado / sin guardar */}
-          {autoStatus === "saving" ? (
-            <span className="inline-flex items-center gap-1 text-[11px] text-neutral-400 dark:text-neutral-500">
-              <Loader2 className="w-3 h-3 animate-spin" /> {t("builder.page.saving")}
-            </span>
-          ) : autoStatus === "saved" ? (
-            <span className="inline-flex items-center gap-1 text-[11px] text-neutral-400 dark:text-neutral-500">
-              <Check className="w-3 h-3" /> {t("builder.page.saved")}
-            </span>
-          ) : autoStatus === "conflict" ? (
-            <button
-              onClick={() => reload()}
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-red-600 underline"
-              title={t("builder.page.conflictTitle")}
-            >
-              {t("builder.page.conflict")}
-            </button>
-          ) : autoStatus === "error" ? (
-            <span
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-red-600"
-              title={t("builder.page.unsavedTitle")}
-            >
-              {t("builder.page.unsaved")}
-            </span>
-          ) : null}
-
-          <button
-            onClick={() => save()}
-            disabled={saving || !dirty}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 dark:border-neutral-800 px-3 py-1.5 text-xs font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 disabled:opacity-50"
-          >
-            {saving ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : savedTick ? (
-              <Check className="w-4 h-4 text-green-600" />
-            ) : (
-              <Save className="w-4 h-4" />
-            )}
-            {savedTick ? t("builder.page.saved") : dirty ? t("builder.page.save") : t("builder.page.upToDate")}
-          </button>
-
-          <button
-            onClick={togglePublish}
+            onClick={isPublished ? () => setShareOpen("link") : publicar}
             disabled={publishing}
-            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-60"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-60 sm:px-4"
             style={{ backgroundColor: state.accent, color: accentFg }}
           >
             {publishing ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" />
             ) : isPublished ? (
-              <Lock className="w-4 h-4" />
+              <Share2 className="h-4 w-4" />
             ) : (
-              <Send className="w-4 h-4" />
+              <Send className="h-4 w-4" />
             )}
-            {isPublished
-              ? t("builder.page.close")
-              : status === "closed"
-                ? t("builder.page.reopen")
-                : t("builder.page.publish")}
+            {isPublished ? t("share.button") : status === "closed" ? t("builder.page.reopen") : t("builder.page.publish")}
           </button>
-        </div>
+        )}
       </header>
 
+      <fieldset disabled={soloLectura} className="contents">
       {state.passthrough.length > 0 && (
         <div className="shrink-0 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-900 px-4 py-2 text-xs text-amber-800 dark:text-amber-300">
           {t("builder.page.passthroughPre", { n: state.passthrough.length })}{" "}
@@ -938,8 +933,6 @@ export default function SurveyEditorPage() {
         onUsage={sumarUso}
       />
 
-      {atajosOpen && <ShortcutsDialog onClose={() => setAtajosOpen(false)} />}
-
       {bankOpen && (
         <BankDialog
           surveyId={id}
@@ -993,7 +986,9 @@ export default function SurveyEditorPage() {
         <LanguagesDialog
           surveyId={id}
           accent={state.accent}
-          beforeTranslate={() => save({ silent: true })}
+          beforeTranslate={async () => {
+            if (dirty && !(await guardarTodo(true))) throw new Error(t("builder.page.saveError"));
+          }}
           onClose={() => setLangOpen(false)}
           onUsage={sumarUso}
         />
@@ -1004,8 +999,20 @@ export default function SurveyEditorPage() {
       {lastUsage && !genOpen && !wordingOpen && !langOpen && (
         <UsageModal usage={lastUsage} onClose={() => setLastUsage(null)} />
       )}
+      </fieldset>
     </div>
-    </fieldset>
+      {atajosOpen && <ShortcutsDialog onClose={() => setAtajosOpen(false)} />}
+      {shareOpen && (
+        <ShareDialog
+          slug={slug}
+          title={state.title}
+          accent={state.accent}
+          accessMode={accessMode}
+          accessPin={accessPin}
+          justPublished={shareOpen === "nueva"}
+          onClose={() => setShareOpen(false)}
+        />
+      )}
       {commentsOpen && (
         <aside className="fixed bottom-4 right-4 top-20 z-50 flex w-[min(380px,calc(100vw-2rem))] flex-col rounded-2xl border border-neutral-200 bg-white shadow-2xl dark:border-neutral-800 dark:bg-neutral-900"
           aria-label={t("collab.title")}>
@@ -1032,8 +1039,8 @@ function StatusBadge({ status }: { status: "draft" | "published" | "closed" }) {
   const { t } = useI18n();
   const map = {
     draft: { key: "builder.page.status.draft", cls: "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300" },
-    published: { key: "builder.page.status.published", cls: "bg-green-100 text-green-700 dark:bg-green-950/40" },
-    closed: { key: "builder.page.status.closed", cls: "bg-amber-100 text-amber-700 dark:bg-amber-950/40" },
+    published: { key: "builder.page.status.published", cls: "bg-green-100 text-green-700 dark:bg-green-950/40 dark:text-green-300" },
+    closed: { key: "builder.page.status.closed", cls: "bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300" },
   } as const;
   const { key, cls } = map[status];
   return (

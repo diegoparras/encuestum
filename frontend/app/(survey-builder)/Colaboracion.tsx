@@ -9,6 +9,7 @@ import React, { useState } from "react";
 import { toast } from "sonner";
 import { Check, Loader2, MessageSquare, RotateCcw, Trash2 } from "lucide-react";
 import { surveyApi, type SurveyComment, type SurveyDetail } from "./surveyApi";
+import { LoadErrorInline } from "@/components/LoadError";
 import { useAsyncData } from "@/lib/useAsyncData";
 import { useI18n } from "@/lib/i18n";
 
@@ -21,7 +22,7 @@ export function CommentsPanel({
   questions?: { name: string; title: string }[];
 }) {
   const { t } = useI18n();
-  const { data, setData } = useAsyncData(() => surveyApi.listComments(surveyId), [surveyId]);
+  const { data, setData, status, error, reload } = useAsyncData(() => surveyApi.listComments(surveyId), [surveyId]);
   const [texto, setTexto] = useState("");
   const [pregunta, setPregunta] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -46,8 +47,12 @@ export function CommentsPanel({
   }
 
   async function resolver(c: SurveyComment) {
-    const r = await surveyApi.resolveComment(surveyId, c.id, !c.resolved).catch(() => null);
-    if (r) setData((cur) => (cur ?? []).map((x) => (x.id === c.id ? r : x)));
+    try {
+      const r = await surveyApi.resolveComment(surveyId, c.id, !c.resolved);
+      setData((cur) => (cur ?? []).map((x) => (x.id === c.id ? r : x)));
+    } catch (err) {
+      toast.error((err as Error)?.message || t("collab.error"));
+    }
   }
 
   async function borrar(c: SurveyComment) {
@@ -61,7 +66,11 @@ export function CommentsPanel({
 
   return (
     <div className="space-y-3">
-      {lista.length === 0 ? (
+      {status === "error" ? (
+        <LoadErrorInline message={error} onRetry={reload} />
+      ) : status === "loading" ? (
+        <Loader2 className="h-4 w-4 animate-spin text-neutral-400" />
+      ) : lista.length === 0 ? (
         <p className="text-sm text-neutral-400">{t("collab.empty")}</p>
       ) : (
         <ul className="space-y-2">

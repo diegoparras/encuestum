@@ -92,7 +92,7 @@ function VerifyView() {
 
         {status === "success" && (
           <>
-            <div className="mt-6 flex items-start gap-2 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700 dark:bg-green-950/40">
+            <div className="mt-6 flex items-start gap-2 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700 dark:bg-green-950/40 dark:text-green-300">
               <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
               <span>{detail}</span>
             </div>
@@ -115,7 +115,7 @@ function VerifyView() {
 
         {status === "error" && (
           <>
-            <div className="mt-6 flex items-start gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40">
+            <div className="mt-6 flex items-start gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">
               <XCircle className="mt-0.5 h-5 w-5 shrink-0" />
               <span>{detail}</span>
             </div>
@@ -128,7 +128,7 @@ function VerifyView() {
                 {t("auth.verify.resendSubtitle")}
               </p>
               {resendMessage ? (
-                <p className="mt-4 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700 dark:bg-green-950/40">
+                <p className="mt-4 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700 dark:bg-green-950/40 dark:text-green-300">
                   {resendMessage}
                 </p>
               ) : (
@@ -146,7 +146,7 @@ function VerifyView() {
                     />
                   </div>
                   {resendError && (
-                    <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40">
+                    <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">
                       {resendError}
                     </p>
                   )}

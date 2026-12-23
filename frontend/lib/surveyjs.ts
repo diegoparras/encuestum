@@ -13,8 +13,24 @@
  * ahí hay que usar la forma explícita `{ "value": "arg", "text": "Argentina" }`,
  * que es la que genera el editor visual de todos modos.
  */
-import { settings } from "survey-core";
+import { Serializer, settings, type SurveyModel } from "survey-core";
 
 settings.itemValueSeparator = "";
 
-export {};
+// Las escalas (0 a 10, estrellas…) siempre como botones. Por defecto SurveyJS
+// las convierte en un desplegable cuando no entran en una línea: en el celular,
+// justo donde más se responde, había que abrir una lista para poner un número.
+// Ahora pasan a dos líneas (ver `.sd-rating` en globals.css).
+const modoEscala = Serializer.findProperty("rating", "displayMode");
+if (modoEscala) modoEscala.defaultValue = "buttons";
+
+/** Columna centrada, como la vista previa del editor. A todo el ancho, en una
+ *  pantalla grande las preguntas quedaban pegadas al borde izquierdo. Si la
+ *  encuesta trae su propio ancho (`width`), se respeta; `widthMode: responsive`
+ *  no cuenta como elección, porque el editor lo pone siempre. */
+export function centrarEncuesta(survey: SurveyModel, schema: Record<string, unknown> | null | undefined) {
+  if (schema?.width || schema?.widthMode === "static") return;
+  survey.widthMode = "static";
+  survey.width = "760px";
+}
+

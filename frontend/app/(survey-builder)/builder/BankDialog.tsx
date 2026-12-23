@@ -12,6 +12,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Library, Loader2, Search, Trash2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
+import { LoadErrorInline } from "@/components/LoadError";
 import { useI18n } from "@/lib/i18n";
 import { useDialogA11y } from "@/lib/useDialogA11y";
 import { surveyApi, type BankItem } from "../surveyApi";
@@ -110,6 +111,8 @@ function BankTab({ accent, onInsert }: { accent: string; onInsert: (x: ElementsT
   const [items, setItems] = useState<BankItem[] | null>(null);
   const [facets, setFacets] = useState<{ topics: { value: string; count: number }[] } | null>(null);
   const [sel, setSel] = useState<Set<string>>(new Set());
+  const [falla, setFalla] = useState<string | null>(null);
+  const [intento, setIntento] = useState(0);
   const [comoGrupo, setComoGrupo] = useState(false);
   const [grupo, setGrupo] = useState("");
   const [n, setN] = useState(1);
@@ -120,13 +123,23 @@ function BankTab({ accent, onInsert }: { accent: string; onInsert: (x: ElementsT
   }, []);
   useEffect(() => {
     const h = setTimeout(() => {
-      surveyApi.listBank({ q, topic }).then(setItems).catch(() => setItems([]));
+      surveyApi
+        .listBank({ q, topic })
+        .then((r) => {
+          setItems(r);
+          setFalla(null);
+        })
+        .catch((e) => setFalla((e as Error)?.message || ""));
     }, 250);
     return () => clearTimeout(h);
-  }, [q, topic]);
+  }, [q, topic, intento]);
 
   async function verStats(i: BankItem) {
-    const s = await surveyApi.bankItemStats(i.id);
+    const s = await surveyApi.bankItemStats(i.id).catch((e) => {
+      toast.error((e as Error)?.message || t("common.loadError.title"));
+      return null;
+    });
+    if (!s) return;
     setStats((p) => ({
       ...p,
       [i.id]: s.responses
@@ -137,8 +150,12 @@ function BankTab({ accent, onInsert }: { accent: string; onInsert: (x: ElementsT
 
   async function borrar(i: BankItem) {
     if (!window.confirm(t("builder.bank.deleteConfirm"))) return;
-    await surveyApi.deleteBankItem(i.id);
-    setItems((cur) => (cur ?? []).filter((x) => x.id !== i.id));
+    try {
+      await surveyApi.deleteBankItem(i.id);
+      setItems((cur) => (cur ?? []).filter((x) => x.id !== i.id));
+    } catch (e) {
+      toast.error((e as Error)?.message || t("common.actionError"));
+    }
   }
 
   function insertar() {
@@ -172,7 +189,9 @@ function BankTab({ accent, onInsert }: { accent: string; onInsert: (x: ElementsT
           ))}
         </select>
       </div>
-      {items === null ? (
+      {falla !== null ? (
+        <LoadErrorInline message={falla} onRetry={() => setIntento((n) => n + 1)} />
+      ) : items === null ? (
         <Loader2 className="h-4 w-4 animate-spin text-neutral-400" />
       ) : items.length === 0 ? (
         <p className="py-6 text-center text-sm text-neutral-500">{t("builder.bank.empty")}</p>

@@ -1,4 +1,4 @@
-import { getApiUrl } from "@/utils/api";
+import { apiFetch, getApiUrl } from "@/utils/api";
 import type { UsageInfo } from "./aiApi";
 
 export type { UsageInfo };
@@ -622,7 +622,7 @@ const RESPONSES_PAGE = 500;
 
 /** Como `request`, pero devuelve también el total del header `X-Total-Count`. */
 async function requestWithTotal<T>(path: string): Promise<{ items: T; total: number }> {
-  const res = await fetch(getApiUrl(path), { cache: "no-store", credentials: "include" });
+  const res = await apiFetch(getApiUrl(path), { cache: "no-store", credentials: "include" });
   if (!res.ok) throw new Error((await res.text().catch(() => "")) || `Request failed (${res.status})`);
   const total = Number(res.headers.get("X-Total-Count") ?? "NaN");
   const items = (await res.json()) as T;
@@ -645,7 +645,7 @@ async function fetchAllResponses(
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(getApiUrl(path), {
+  const res = await apiFetch(getApiUrl(path), {
     cache: "no-store",
     credentials: "include",
     ...init,
@@ -812,7 +812,7 @@ export const surveyApi = {
     const fd = new FormData();
     if (src.file) fd.append("file", src.file);
     if (src.text) fd.append("text", src.text);
-    const res = await fetch(getApiUrl(`/api/v1/survey/surveys/${id}/questions/import`), {
+    const res = await apiFetch(getApiUrl(`/api/v1/survey/surveys/${id}/questions/import`), {
       method: "POST",
       credentials: "include",
       body: fd,
@@ -926,7 +926,7 @@ export const surveyApi = {
     const fd = new FormData();
     if (src.file) fd.append("file", src.file);
     if (src.url) fd.append("url", src.url);
-    const res = await fetch(getApiUrl(`/api/v1/survey/surveys/${id}/generate/material`), {
+    const res = await apiFetch(getApiUrl(`/api/v1/survey/surveys/${id}/generate/material`), {
       method: "POST",
       credentials: "include",
       body: fd,
@@ -1033,7 +1033,7 @@ export const surveyApi = {
 
 // Download the responses of a survey as CSV or XLSX (sends the session cookie).
 export async function downloadResponses(id: string, format: "csv" | "xlsx"): Promise<void> {
-  const res = await fetch(
+  const res = await apiFetch(
     getApiUrl(`/api/v1/survey/surveys/${id}/export?format=${format}`),
     { credentials: "include", cache: "no-store" }
   );

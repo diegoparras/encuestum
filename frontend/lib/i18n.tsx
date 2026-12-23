@@ -27,6 +27,7 @@ export const LANG_LABELS: Record<Lang, string> = {
 type Dict = Record<string, string>;
 
 const en: Dict = {
+  "common.actionError": "That didn't work. Nothing was changed; try again.",
   "app.name": "Encuestum",
   "app.tagline": "Surveys and assessments with AI grading",
   // Navegación / secciones
@@ -72,12 +73,11 @@ const en: Dict = {
   "mobileNotice.title": "Best on a computer",
   "mobileNotice.body":
     "The survey builder is a three-panel workspace designed for a large screen. To create and edit comfortably, we recommend using a computer.",
-  "mobileNotice.zoomTip":
-    "On a phone you can lower your browser's zoom until it fits — some devices need around 50%. Even then the question preview may be cramped, so a computer is best for editing.",
   "mobileNotice.dismiss": "Got it",
 };
 
 const es: Dict = {
+  "common.actionError": "No se pudo hacer. No cambió nada: probá de nuevo.",
   "app.name": "Encuestum",
   "app.tagline": "Encuestas y evaluaciones con corrección por IA",
   "nav.surveys": "Encuestas",
@@ -115,15 +115,14 @@ const es: Dict = {
   "common.disconnected.body":
     "No pudimos contactar a Encuestum. Revisá tu conexión o esperá unos segundos — reintentamos solos.",
   "mobileNotice.eyebrow": "Recomendación",
-  "mobileNotice.title": "Mejor desde un ordenador",
+  "mobileNotice.title": "Mejor desde una computadora",
   "mobileNotice.body":
-    "El editor de encuestas es un espacio de tres paneles pensado para una pantalla grande. Para construir y editar con comodidad, te recomendamos usar un ordenador.",
-  "mobileNotice.zoomTip":
-    "En un móvil podés reducir el zoom del navegador hasta que entre — algunos dispositivos necesitan bajarlo cerca del 50 %. Aun así, la vista previa de las preguntas puede quedar limitada, así que lo ideal para editar es un ordenador.",
+    "Desde el celular podés ver y retocar la encuesta pasando de una pestaña a otra. Para armarla con comodidad, conviene una computadora.",
   "mobileNotice.dismiss": "Entendido",
 };
 
 const fr: Dict = {
+  "common.actionError": "L'action a échoué. Rien n'a changé ; réessayez.",
   "app.name": "Encuestum",
   "app.tagline": "Enquêtes et évaluations avec correction par IA",
   "nav.surveys": "Enquêtes",
@@ -164,12 +163,11 @@ const fr: Dict = {
   "mobileNotice.title": "Mieux sur un ordinateur",
   "mobileNotice.body":
     "L'éditeur d'enquêtes est un espace à trois panneaux conçu pour un grand écran. Pour créer et modifier confortablement, nous vous recommandons d'utiliser un ordinateur.",
-  "mobileNotice.zoomTip":
-    "Sur un téléphone, vous pouvez réduire le zoom du navigateur jusqu'à ce que tout tienne — certains appareils doivent descendre autour de 50 %. Même ainsi, l'aperçu des questions peut rester à l'étroit : un ordinateur reste idéal pour l'édition.",
   "mobileNotice.dismiss": "Compris",
 };
 
 const pt: Dict = {
+  "common.actionError": "Não deu certo. Nada mudou; tente de novo.",
   "app.name": "Encuestum",
   "app.tagline": "Pesquisas e avaliações com correção por IA",
   "nav.surveys": "Pesquisas",
@@ -210,12 +208,11 @@ const pt: Dict = {
   "mobileNotice.title": "Melhor em um computador",
   "mobileNotice.body":
     "O editor de pesquisas é um espaço de três painéis pensado para uma tela grande. Para criar e editar com conforto, recomendamos usar um computador.",
-  "mobileNotice.zoomTip":
-    "No celular você pode reduzir o zoom do navegador até caber — alguns aparelhos precisam baixar para cerca de 50 %. Mesmo assim, a prévia das perguntas pode ficar apertada, então o ideal para editar é um computador.",
   "mobileNotice.dismiss": "Entendi",
 };
 
 const it: Dict = {
+  "common.actionError": "Operazione non riuscita. Non è cambiato nulla; riprova.",
   "app.name": "Encuestum",
   "app.tagline": "Sondaggi e valutazioni con correzione tramite IA",
   "nav.surveys": "Sondaggi",
@@ -256,12 +253,11 @@ const it: Dict = {
   "mobileNotice.title": "Meglio da un computer",
   "mobileNotice.body":
     "L'editor dei sondaggi è uno spazio a tre pannelli pensato per uno schermo grande. Per creare e modificare comodamente ti consigliamo di usare un computer.",
-  "mobileNotice.zoomTip":
-    "Su un telefono puoi ridurre lo zoom del browser finché tutto entra — alcuni dispositivi devono scendere intorno al 50 %. Anche così l'anteprima delle domande può risultare stretta, quindi per modificare è meglio un computer.",
   "mobileNotice.dismiss": "Ho capito",
 };
 
 const zh: Dict = {
+  "common.actionError": "操作未成功，未做任何更改，请重试。",
   "app.name": "Encuestum",
   "app.tagline": "带 AI 批改的问卷与测评",
   "nav.surveys": "问卷",
@@ -302,12 +298,11 @@ const zh: Dict = {
   "mobileNotice.title": "在电脑上体验更佳",
   "mobileNotice.body":
     "问卷编辑器是为大屏幕设计的三栏工作区。为了顺畅地创建和编辑，建议使用电脑。",
-  "mobileNotice.zoomTip":
-    "在手机上，你可以降低浏览器缩放直到能完整显示——有些设备需要降到约 50%。即便如此，问题预览仍可能显得局促，因此编辑时最好使用电脑。",
   "mobileNotice.dismiss": "知道了",
 };
 
 const ja: Dict = {
+  "common.actionError": "処理できませんでした。何も変更されていません。もう一度お試しください。",
   "app.name": "Encuestum",
   "app.tagline": "AI採点付きのアンケートと評価",
   "nav.surveys": "アンケート",
@@ -348,8 +343,6 @@ const ja: Dict = {
   "mobileNotice.title": "パソコンでの利用がおすすめ",
   "mobileNotice.body":
     "アンケートエディターは大きな画面向けに設計された3ペインの作業スペースです。快適に作成・編集するにはパソコンのご利用をおすすめします。",
-  "mobileNotice.zoomTip":
-    "スマートフォンではブラウザのズームを下げて全体が収まるように調整できます。端末によっては50%程度まで下げる必要があります。それでも設問のプレビューは窮屈になることがあるため、編集にはパソコンが最適です。",
   "mobileNotice.dismiss": "了解",
 };
 

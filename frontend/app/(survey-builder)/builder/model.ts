@@ -1725,6 +1725,13 @@ export function readableForeground(hex: string): string {
 
 // A compact SurveyJS theme derived from a single accent color. Applied both in
 // the builder preview and in the public renderer (which calls applyTheme).
+// Fondos de base de cada modo. No son una elección de quien diseña: al releer
+// un diseño guardado se descartan (ver `themeToDesign`), porque si no el gris
+// claro quedaba "elegido" y, al pasar a Oscuro, el texto claro caía sobre fondo
+// claro y las preguntas no se leían.
+const FONDO_CLARO = "#f6f6f7";
+export const FONDO_OSCURO = "#181c24";
+
 export function accentToTheme(accent: string): Record<string, any> {
   const fore = readableForeground(accent);
   return {
@@ -1737,7 +1744,7 @@ export function accentToTheme(accent: string): Record<string, any> {
       "--sjs-primary-backcolor-light": rgba(accent, 0.1),
       "--sjs-primary-forecolor": fore,
       "--sjs-primary-forecolor-light": rgba(fore, 0.35),
-      "--sjs-general-backcolor-dim": "#f6f6f7",
+      "--sjs-general-backcolor-dim": FONDO_CLARO,
       "--sjs-corner-radius": "12px",
       "--sjs-base-unit": "8px",
     },
@@ -1758,7 +1765,7 @@ export function designToTheme(accent: string, design: DesignSettings): Record<st
     Object.assign(v, {
       "--sjs-general-backcolor": "#252b36",
       "--sjs-general-backcolor-dark": "#1b2029",
-      "--sjs-general-backcolor-dim": design.backgroundColor || "#181c24",
+      "--sjs-general-backcolor-dim": design.backgroundColor || FONDO_OSCURO,
       "--sjs-general-backcolor-dim-light": "#252b36",
       "--sjs-general-backcolor-dim-dark": "#12151b",
       "--sjs-general-forecolor": "#f2f4f8",
@@ -1857,6 +1864,9 @@ export function themeToDesign(theme: Record<string, any> | null | undefined): De
     typeof v === "string" && v ? v : undefined;
   const roleAlign = (v: any) =>
     v === "left" || v === "center" ? v : undefined;
+  const mode = e.mode === "dark" || theme?.colorPalette === "dark" ? "dark" : "light";
+  const fondo = e.backgroundColor || theme?.cssVariables?.["--sjs-general-backcolor-dim"];
+  const deBase = fondo === FONDO_CLARO || (mode === "dark" && fondo === FONDO_OSCURO);
   return {
     fontFamily: font,
     titleFont: roleFont(e.titleFont),
@@ -1865,7 +1875,7 @@ export function themeToDesign(theme: Record<string, any> | null | undefined): De
     titleAlign: roleAlign(e.titleAlign),
     questionAlign: roleAlign(e.questionAlign),
     buttonAlign: roleAlign(e.buttonAlign),
-    mode: e.mode === "dark" || theme?.colorPalette === "dark" ? "dark" : "light",
+    mode,
     textColor: e.textColor || theme?.cssVariables?.["--sjs-font-questiontitle-color"] || undefined,
     transparentQuestions: !!e.transparentQuestions,
     questionColor: e.questionColor || undefined,
@@ -1888,7 +1898,7 @@ export function themeToDesign(theme: Record<string, any> | null | undefined): De
         : { ...DEFAULT_THANKYOU },
     grading: e.grading && typeof e.grading === "object" ? e.grading : undefined,
     closed: e.closed && typeof e.closed === "object" ? e.closed : undefined,
-    backgroundColor: e.backgroundColor || theme?.cssVariables?.["--sjs-general-backcolor-dim"] || undefined,
+    backgroundColor: (!deBase && fondo) || undefined,
     backgroundImage: e.backgroundImage || theme?.backgroundImage || undefined,
     backgroundOpacity: typeof e.backgroundOpacity === "number" ? e.backgroundOpacity : 1,
     coverImage: e.coverImage || undefined,

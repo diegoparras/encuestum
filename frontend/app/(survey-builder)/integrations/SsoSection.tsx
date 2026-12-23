@@ -45,7 +45,12 @@ export default function SsoSection() {
 
   async function quitar() {
     if (!window.confirm(t("integrations.sso.confirmRemove"))) return;
-    await ecosystemApi.deleteSso().catch(() => {});
+    try {
+      await ecosystemApi.deleteSso();
+    } catch (err) {
+      toast.error((err as Error)?.message || t("common.actionError"));
+      return;
+    }
     setData({ configured: false, redirect_uri: data!.redirect_uri });
     setForm(null);
   }

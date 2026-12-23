@@ -7,6 +7,9 @@
  */
 
 import React, { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { LoadErrorInline } from "@/components/LoadError";
+import { useI18n } from "@/lib/i18n";
 import { useDialogA11y } from "@/lib/useDialogA11y";
 import { History, Loader2, RotateCw, ShieldAlert, ShieldCheck, X } from "lucide-react";
 import {
@@ -175,7 +178,7 @@ export function ActivityLog({
 
   useEffect(() => {
     let cancel = false;
-    Promise.all([surveyApi.getAudit(surveyId), surveyApi.getDeletions(surveyId).catch(() => [])])
+    Promise.all([surveyApi.getAudit(surveyId), surveyApi.getDeletions(surveyId)])
       .then(([audit, dels]) => {
         if (cancel) return;
         const todo = [...audit, ...borradosViejos(audit, dels)];
@@ -255,6 +258,7 @@ export function IntegrityBadge({ ok }: { ok: boolean | null | undefined }) {
 export function ResponseHistoryPanel({ surveyId, responseId }: { surveyId: string; responseId: string }) {
   const [h, setH] = useState<ResponseHistory | null>(null);
   const [error, setError] = useState(false);
+  const [intento, setIntento] = useState(0);
 
   useEffect(() => {
     // Sin resetear acá: la ficha monta este panel con `key` por respuesta, así
@@ -267,9 +271,17 @@ export function ResponseHistoryPanel({ surveyId, responseId }: { surveyId: strin
     return () => {
       cancel = true;
     };
-  }, [surveyId, responseId]);
+  }, [surveyId, responseId, intento]);
 
-  if (error) return null;
+  if (error)
+    return (
+      <LoadErrorInline
+        onRetry={() => {
+          setError(false);
+          setIntento((n) => n + 1);
+        }}
+      />
+    );
   if (!h) {
     return (
       <p className="flex items-center gap-2 text-xs text-neutral-400">
@@ -359,6 +371,7 @@ function estadoEntrega(j: JobInfo): { texto: string; clase: string } {
 /** Estado de lo que salió (o tiene que salir) por esta respuesta: la nota al
  *  LMS y los webhooks. Lo que falló se puede reintentar desde acá. */
 function Entregas({ surveyId, inicial }: { surveyId: string; inicial: JobInfo[] }) {
+  const { t } = useI18n();
   const [rows, setRows] = useState(inicial);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -367,8 +380,8 @@ function Entregas({ surveyId, inicial }: { surveyId: string; inicial: JobInfo[] 
     try {
       const nuevo = await surveyApi.retryDelivery(surveyId, j.id);
       setRows((rs) => rs.map((x) => (x.id === j.id ? nuevo : x)));
-    } catch {
-      /* el estado no cambia; el botón queda para volver a probar */
+    } catch (e) {
+      toast.error((e as Error)?.message || t("common.actionError"));
     } finally {
       setBusy(null);
     }

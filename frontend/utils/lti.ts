@@ -12,7 +12,7 @@
 // cookie de sesión, y en un 4xx el backend devuelve `{ detail: "..." }` que
 // surfacemos como `Error(detail)`.
 
-import { getApiUrl } from "@/utils/api";
+import { apiFetch, getApiUrl } from "@/utils/api";
 
 export interface LtiPlatform {
   id: string;
@@ -49,7 +49,7 @@ export class ErrorLti extends Error {
 }
 
 async function pedir<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(getApiUrl(path), {
+  const res = await apiFetch(getApiUrl(path), {
     cache: "no-store",
     credentials: "include",
     ...init,
@@ -138,7 +138,7 @@ export const createRegistrationUrl = () =>
 // pide sesión) y el único que contesta con LTI apagado — ver el comentario de
 // arriba sobre por qué hay que consultarlo ANTES que cualquier `/lti/*`.
 export async function ltiEnabled(): Promise<boolean> {
-  const res = await fetch(getApiUrl("/api/v1/auth/config"), { cache: "no-store" });
+  const res = await apiFetch(getApiUrl("/api/v1/auth/config"), { cache: "no-store" });
   if (!res.ok) throw new Error("No se pudo leer la configuración del servidor.");
   const data = await res.json();
   return data?.lti_enabled === true;

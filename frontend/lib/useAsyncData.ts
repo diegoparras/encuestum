@@ -14,8 +14,8 @@ export interface AsyncData<T> {
 
 /**
  * Fetch-on-mount with explicit loading / ready / error states and a `reload()`.
- * The fetcher should throw on failure (a network failure surfaces as a clear
- * Spanish ConnectionError). Distinguishes "error" from an endless spinner.
+ * The fetcher should throw on failure (a network failure surfaces as a clear,
+ * translated ConnectionError). Distinguishes "error" from an endless spinner.
  *
  * El fetcher recibe opcionalmente un `AbortSignal`: al re-montar o cambiar de
  * deps abortamos la petición en curso para evitar carreras (que una respuesta
@@ -42,7 +42,7 @@ export function useAsyncData<T>(
       .catch((e) => {
         // El abort no es un error real: lo ignoramos para no pintar "error".
         if (signal?.aborted || e?.name === "AbortError") return;
-        setError(e?.message || "Ocurrió un error al cargar los datos.");
+        setError(e?.message || null); // sin mensaje, LoadError pone el genérico
         setStatus("error");
       });
   }, deps);

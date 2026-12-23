@@ -63,7 +63,7 @@ function ResetForm() {
 
         {done ? (
           <>
-            <p className="mt-6 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700 dark:bg-green-950/40">
+            <p className="mt-6 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700 dark:bg-green-950/40 dark:text-green-300">
               {t("auth.reset.success")}
             </p>
             <p className="mt-6 text-center text-sm text-neutral-500 dark:text-neutral-400">
@@ -78,7 +78,7 @@ function ResetForm() {
         ) : (
           <>
             {!token && (
-              <p className="mt-6 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700 dark:bg-amber-950/40">
+              <p className="mt-6 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
                 {t("auth.reset.missingToken")}
               </p>
             )}
@@ -120,7 +120,7 @@ function ResetForm() {
               </div>
 
               {error && (
-                <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40">
+                <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">
                   {error}
                 </p>
               )}

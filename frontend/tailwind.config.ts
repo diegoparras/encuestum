@@ -10,14 +10,14 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        border: "hsl(var(--border))",
-        input: "hsl(var(--input))",
-        ring: "hsl(var(--ring))",
-        background: "hsl(var(--background))",
-        foreground: "hsl(var(--foreground))",
+        border: "hsl(var(--enc-border))",
+        input: "hsl(var(--enc-input))",
+        ring: "hsl(var(--enc-ring))",
+        background: "hsl(var(--enc-background))",
+        foreground: "hsl(var(--enc-foreground))",
         primary: {
-          DEFAULT: "hsl(var(--primary))",
-          foreground: "hsl(var(--primary-foreground))",
+          DEFAULT: "hsl(var(--enc-primary))",
+          foreground: "hsl(var(--enc-primary-foreground))",
         },
       },
     },

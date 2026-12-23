@@ -5,7 +5,7 @@
 // message by throwing `Error(detail)`. The XLSX downloads mirror the pattern in
 // `surveyApi.downloadResponses` (fetch → blob → click a temporary anchor).
 
-import { getApiUrl } from "@/utils/api";
+import { apiFetch, getApiUrl } from "@/utils/api";
 
 export interface OrgRecentSurvey {
   id: string;
@@ -60,7 +60,7 @@ async function errorMessage(res: Response, fallback: string): Promise<string> {
 }
 
 async function getJson<T>(path: string, fallback: string): Promise<T> {
-  const res = await fetch(getApiUrl(path), {
+  const res = await apiFetch(getApiUrl(path), {
     cache: "no-store",
     credentials: "include",
   });
@@ -87,7 +87,7 @@ export function adminOverview(): Promise<AdminOverview> {
 }
 
 async function download(path: string, filename: string): Promise<void> {
-  const res = await fetch(getApiUrl(path), {
+  const res = await apiFetch(getApiUrl(path), {
     cache: "no-store",
     credentials: "include",
   });

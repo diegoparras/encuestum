@@ -5,7 +5,7 @@
 // backend returns `{ detail: "mensaje en español" }`; we surface that message
 // by throwing `Error(detail)`.
 
-import { getApiUrl } from "@/utils/api";
+import { apiFetch, getApiUrl } from "@/utils/api";
 
 export type Role = "owner" | "admin" | "member" | "viewer";
 
@@ -66,26 +66,8 @@ async function errorMessage(res: Response, fallback: string): Promise<string> {
   return fallback;
 }
 
-// A fetch that turns a network failure (server unreachable) into a clear,
-// Spanish error instead of the browser's "Failed to fetch".
-export class ConnectionError extends Error {
-  constructor() {
-    super("No pudimos conectar con el servidor. Revisá tu conexión e intentá de nuevo.");
-    this.name = "ConnectionError";
-  }
-}
-
-async function safeFetch(input: string, init?: RequestInit): Promise<Response> {
-  try {
-    return await fetch(input, init);
-  } catch {
-    // TypeError: Failed to fetch → server unreachable / offline / CORS blocked.
-    throw new ConnectionError();
-  }
-}
-
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await safeFetch(getApiUrl(path), {
+  const res = await apiFetch(getApiUrl(path), {
     cache: "no-store",
     credentials: "include",
     ...init,
@@ -102,7 +84,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 // ConnectionError when the server is unreachable so the shell can distinguish
 // "not logged in" from "offline".
 export async function getMe(): Promise<Me | null> {
-  const res = await safeFetch(getApiUrl("/api/v1/auth/me"), {
+  const res = await apiFetch(getApiUrl("/api/v1/auth/me"), {
     cache: "no-store",
     credentials: "include",
   });
@@ -174,7 +156,7 @@ export function setSubdomain(
 export async function orgBranding(
   subdomain: string
 ): Promise<{ name: string; logo: string | null; subdomain: string } | null> {
-  const res = await fetch(
+  const res = await apiFetch(
     getApiUrl(`/api/v1/orgs/branding/${encodeURIComponent(subdomain)}`),
     { cache: "no-store" }
   );

@@ -32,10 +32,10 @@ function rowState(r: GradebookRow): { key: StateKey; label: string; className: s
       className: "bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400",
     };
   if (r.needs_review)
-    return { key: "review", label: "A revisar", className: "bg-amber-100 text-amber-700 dark:bg-amber-950/40" };
+    return { key: "review", label: "A revisar", className: "bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300" };
   if (r.passed)
-    return { key: "passed", label: "Aprobado", className: "bg-green-100 text-green-700 dark:bg-green-950/40" };
-  return { key: "failed", label: "Desaprobado", className: "bg-red-100 text-red-700 dark:bg-red-950/40" };
+    return { key: "passed", label: "Aprobado", className: "bg-green-100 text-green-700 dark:bg-green-950/40 dark:text-green-300" };
+  return { key: "failed", label: "Desaprobado", className: "bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300" };
 }
 
 const FILTERS: { key: Filter; label: string }[] = [

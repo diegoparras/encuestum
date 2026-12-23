@@ -235,11 +235,11 @@ function SummaryControls({
         <label className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 dark:text-neutral-400">
           <Layers className="h-3.5 w-3.5" /> {t("summary.segmentBy")}
         </label>
-        <div className="relative">
+        <div className="relative min-w-0 max-w-full">
           <select
             value={segmentBy ?? ""}
             onChange={(e) => onSegmentChange(e.target.value || null)}
-            className="appearance-none rounded-lg border border-neutral-300 bg-white py-1.5 pl-2.5 pr-7 text-sm dark:border-neutral-700 dark:bg-neutral-800"
+            className="w-full max-w-xs appearance-none truncate rounded-lg border border-neutral-300 bg-white py-1.5 pl-2.5 pr-7 text-sm dark:border-neutral-700 dark:bg-neutral-800"
           >
             <option value="">{t("summary.segmentNone")}</option>
             {filterable.map((q) => (
@@ -322,11 +322,11 @@ function FilterAdder({
   const [qName, setQName] = useState<string>(filterable[0]?.name ?? "");
   const q = filterable.find((f) => f.name === qName);
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white p-1 dark:border-neutral-700 dark:bg-neutral-800">
+    <span className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-lg border border-neutral-300 bg-white p-1 dark:border-neutral-700 dark:bg-neutral-800">
       <select
         value={qName}
         onChange={(e) => setQName(e.target.value)}
-        className="rounded-md bg-transparent px-1.5 py-1 text-sm outline-none"
+        className="max-w-[min(16rem,70vw)] truncate rounded-md bg-transparent px-1.5 py-1 text-sm outline-none"
       >
         {filterable.map((f) => (
           <option key={f.name} value={f.name}>
@@ -337,7 +337,7 @@ function FilterAdder({
       <select
         defaultValue=""
         onChange={(e) => e.target.value && onPick(qName, e.target.value)}
-        className="rounded-md bg-transparent px-1.5 py-1 text-sm outline-none"
+        className="max-w-[min(16rem,70vw)] truncate rounded-md bg-transparent px-1.5 py-1 text-sm outline-none"
       >
         <option value="" disabled>
           {t("summary.pickValue")}

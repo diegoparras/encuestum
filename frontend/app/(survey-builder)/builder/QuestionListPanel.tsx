@@ -93,7 +93,7 @@ export function QuestionListPanel({
   onDuplicate,
   onDelete,
 }: Props) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [paletteClosed, togglePalette] = useCollapsed("builder.palette");
   const [q, setQ] = React.useState("");
   const sensors = useSensors(
@@ -188,19 +188,11 @@ export function QuestionListPanel({
                 key={qt.type}
                 type="button"
                 onClick={() => onAdd(qt.type)}
-                className="group flex items-center gap-2 rounded-lg border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900 px-2.5 py-2 text-left hover:border-neutral-300 dark:hover:border-neutral-700 hover:shadow-sm transition-all"
+                title={t(`builder.qhint.${qt.type}`)}
+                className="flex min-h-9 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-2 py-1 text-left text-xs font-medium leading-tight text-neutral-800 transition-all hover:border-neutral-400 hover:shadow-sm dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:border-neutral-600"
               >
-                <span className="grid place-items-center w-7 h-7 rounded-md bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400 group-hover:text-neutral-700 dark:group-hover:text-neutral-300">
-                  <Icon className="w-4 h-4" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-xs font-medium text-neutral-800 dark:text-neutral-200 truncate">
-                    {t(`builder.qtype.${qt.type}`)}
-                  </span>
-                  <span className="block text-[10px] text-neutral-400 dark:text-neutral-500 truncate">
-                    {t(`builder.qhint.${qt.type}`)}
-                  </span>
-                </span>
+                <Icon className="h-4 w-4 shrink-0 text-neutral-500 dark:text-neutral-400" />
+                <span lang={lang} className="min-w-0 hyphens-auto break-words">{t(`builder.qtype.${qt.type}`)}</span>
               </button>
             );
           })}

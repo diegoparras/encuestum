@@ -8,6 +8,7 @@
 import React, { useEffect, useState } from "react";
 import { AlertTriangle, Loader2, MessageSquareWarning } from "lucide-react";
 import { toast } from "sonner";
+import { LoadErrorInline } from "@/components/LoadError";
 import { surveyApi, type GradeAppeal } from "./surveyApi";
 
 type Flag = { code: string; detail: string };
@@ -53,11 +54,20 @@ export function IntegrityFlags({ meta: raw, compact = false }: { meta: Meta | Re
 /** Bandeja de reclamos: los abiertos arriba, con aceptar (puntaje nuevo) o rechazar. */
 export function AppealsPanel({ surveyId, accent, onResolved }: { surveyId: string; accent: string; onResolved: () => void }) {
   const [rows, setRows] = useState<GradeAppeal[] | null>(null);
-  const cargar = () => surveyApi.listAppeals(surveyId).then(setRows).catch(() => setRows([]));
+  const [falla, setFalla] = useState<string | null>(null);
+  // Si no cargan se avisa: callado parecería que no hay ningún reclamo.
+  const cargar = () => {
+    setFalla(null);
+    surveyApi
+      .listAppeals(surveyId)
+      .then(setRows)
+      .catch((e) => setFalla((e as Error)?.message || ""));
+  };
   useEffect(() => {
     cargar();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [surveyId]);
+  if (falla !== null) return <LoadErrorInline message={falla} onRetry={cargar} />;
   if (!rows || rows.length === 0) return null;
   const abiertos = rows.filter((r) => r.status === "open").length;
   return (
@@ -66,7 +76,7 @@ export function AppealsPanel({ surveyId, accent, onResolved }: { surveyId: strin
         <MessageSquareWarning className="h-4 w-4" style={{ color: accent }} />
         Reclamos de nota
         {abiertos > 0 && (
-          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-950/40">
+          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
             {abiertos} {abiertos === 1 ? "abierto" : "abiertos"}
           </span>
         )}

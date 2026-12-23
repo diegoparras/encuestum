@@ -3,6 +3,10 @@ import type { Lang } from "../i18n";
 // Diccionario de área: builder (el editor visual de encuestas).
 export const dict: Record<Lang, Record<string, string>> = {
   en: {
+    "builder.page.more": "More options",
+    "builder.page.examOn": "Turn into an exam",
+    "builder.page.examOff": "Exam mode is on · turn off",
+    "builder.page.publishEmpty": "Add at least one question before publishing.",
     "builder.readOnly": "Read-only: your role can view and comment, not edit.",
     "builder.panes.label": "Editor panels",
     "builder.panes.list": "Questions",
@@ -840,6 +844,10 @@ export const dict: Record<Lang, Record<string, string>> = {
     "builder.page.status.closed": "Closed",
   },
   es: {
+    "builder.page.more": "Más opciones",
+    "builder.page.examOn": "Convertir en examen",
+    "builder.page.examOff": "Es un examen · desactivar",
+    "builder.page.publishEmpty": "Agregá al menos una pregunta antes de publicar.",
     "builder.readOnly": "Solo lectura: tu rol puede ver y comentar, no editar.",
     "builder.panes.label": "Paneles del editor",
     "builder.panes.list": "Preguntas",
@@ -1646,6 +1654,10 @@ export const dict: Record<Lang, Record<string, string>> = {
     "builder.page.status.closed": "Cerrada",
   },
   fr: {
+    "builder.page.more": "Plus d'options",
+    "builder.page.examOn": "Transformer en examen",
+    "builder.page.examOff": "Mode examen actif · désactiver",
+    "builder.page.publishEmpty": "Ajoutez au moins une question avant de publier.",
     "builder.readOnly": "Lecture seule : votre rôle permet de voir et de commenter, pas de modifier.",
     "builder.panes.label": "Panneaux de l'éditeur",
     "builder.panes.list": "Questions",
@@ -2452,6 +2464,10 @@ export const dict: Record<Lang, Record<string, string>> = {
     "builder.page.status.closed": "Fermée",
   },
   pt: {
+    "builder.page.more": "Mais opções",
+    "builder.page.examOn": "Transformar em prova",
+    "builder.page.examOff": "É uma prova · desativar",
+    "builder.page.publishEmpty": "Adicione pelo menos uma pergunta antes de publicar.",
     "builder.readOnly": "Somente leitura: seu papel pode ver e comentar, não editar.",
     "builder.panes.label": "Painéis do editor",
     "builder.panes.list": "Perguntas",
@@ -3258,6 +3274,10 @@ export const dict: Record<Lang, Record<string, string>> = {
     "builder.page.status.closed": "Fechada",
   },
   it: {
+    "builder.page.more": "Altre opzioni",
+    "builder.page.examOn": "Trasforma in esame",
+    "builder.page.examOff": "È un esame · disattiva",
+    "builder.page.publishEmpty": "Aggiungi almeno una domanda prima di pubblicare.",
     "builder.readOnly": "Sola lettura: il tuo ruolo può vedere e commentare, non modificare.",
     "builder.panes.label": "Pannelli dell'editor",
     "builder.panes.list": "Domande",
@@ -4064,6 +4084,10 @@ export const dict: Record<Lang, Record<string, string>> = {
     "builder.page.status.closed": "Chiuso",
   },
   zh: {
+    "builder.page.more": "更多选项",
+    "builder.page.examOn": "转为考试",
+    "builder.page.examOff": "考试模式已开启 · 关闭",
+    "builder.page.publishEmpty": "发布前请至少添加一个问题。",
     "builder.readOnly": "只读：你的角色可以查看和评论，不能编辑。",
     "builder.panes.label": "编辑器面板",
     "builder.panes.list": "问题",
@@ -4870,6 +4894,10 @@ export const dict: Record<Lang, Record<string, string>> = {
     "builder.page.status.closed": "已关闭",
   },
   ja: {
+    "builder.page.more": "その他",
+    "builder.page.examOn": "試験にする",
+    "builder.page.examOff": "試験モード中 · オフにする",
+    "builder.page.publishEmpty": "公開する前に質問を1つ以上追加してください。",
     "builder.readOnly": "閲覧のみ：あなたのロールは表示とコメントのみ可能で、編集はできません。",
     "builder.panes.label": "エディターのパネル",
     "builder.panes.list": "質問",

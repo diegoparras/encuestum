@@ -9,6 +9,7 @@ import React, { useEffect, useState } from "react";
 import { Loader2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { surveyApi, type RetentionAction } from "../surveyApi";
+import { LoadErrorInline } from "@/components/LoadError";
 import { useI18n } from "@/lib/i18n";
 
 const DIAS = [30, 90, 180, 365, 730];
@@ -16,6 +17,8 @@ const DIAS = [30, 90, 180, 365, 730];
 export function PrivacySettings({ surveyId }: { surveyId: string }) {
   const { t } = useI18n();
   const [loaded, setLoaded] = useState(false);
+  const [falla, setFalla] = useState<string | null>(null);
+  const [intento, setIntento] = useState(0);
   const [anonymous, setAnonymous] = useState(false);
   const [days, setDays] = useState<number | null>(null);
   const [action, setAction] = useState<RetentionAction>("anonymize");
@@ -31,9 +34,11 @@ export function PrivacySettings({ surveyId }: { surveyId: string }) {
         setAction(s.retention_action ?? "anonymize");
         setLoaded(true);
       })
-      .catch(() => {});
+      .catch((e) => {
+        if (!ctrl.signal.aborted) setFalla((e as Error)?.message || "");
+      });
     return () => ctrl.abort();
-  }, [surveyId]);
+  }, [surveyId, intento]);
 
   async function save(patch: Parameters<typeof surveyApi.update>[1], undo: () => void) {
     setSaving(true);
@@ -47,6 +52,18 @@ export function PrivacySettings({ surveyId }: { surveyId: string }) {
     }
   }
 
+  if (falla !== null)
+    return (
+      <div className="mt-5">
+        <LoadErrorInline
+          message={falla}
+          onRetry={() => {
+            setFalla(null);
+            setIntento((n) => n + 1);
+          }}
+        />
+      </div>
+    );
   if (!loaded) return null;
 
   return (

@@ -2,7 +2,7 @@
 // multipart/form-data (never JSON); the API returns a relative /assets/… URL
 // that we persist as-is (resolveAssetUrl absolutizes only at render time).
 
-import { getApiUrl } from "@/utils/api";
+import { apiFetch, getApiUrl } from "@/utils/api";
 
 export type AssetKind = "image" | "audio" | "video";
 
@@ -34,7 +34,7 @@ export async function uploadAsset(file: File): Promise<Asset> {
   const body = new FormData();
   body.append("file", file);
   // Do NOT set Content-Type manually: the browser adds the multipart boundary.
-  const res = await fetch(getApiUrl("/api/v1/assets"), {
+  const res = await apiFetch(getApiUrl("/api/v1/assets"), {
     method: "POST",
     body,
     credentials: "include",
@@ -48,7 +48,7 @@ export async function uploadAsset(file: File): Promise<Asset> {
 /** List assets in the library, optionally filtered by kind. */
 export async function listAssets(kind?: AssetKind): Promise<Asset[]> {
   const path = kind ? `/api/v1/assets?kind=${kind}` : "/api/v1/assets";
-  const res = await fetch(getApiUrl(path), { credentials: "include" });
+  const res = await apiFetch(getApiUrl(path), { credentials: "include" });
   if (!res.ok) {
     throw new Error(await readError(res, "No se pudo cargar la biblioteca."));
   }
@@ -57,7 +57,7 @@ export async function listAssets(kind?: AssetKind): Promise<Asset[]> {
 
 /** Delete an asset from the library. */
 export async function deleteAsset(id: string): Promise<void> {
-  const res = await fetch(getApiUrl(`/api/v1/assets/${id}`), {
+  const res = await apiFetch(getApiUrl(`/api/v1/assets/${id}`), {
     method: "DELETE",
     credentials: "include",
   });

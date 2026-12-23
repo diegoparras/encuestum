@@ -25,7 +25,7 @@
 // mandar la cookie de sesión, y en un 4xx el backend devuelve `{ detail: "..." }`
 // que surfacemos como `Error(detail)`.
 
-import { getApiUrl } from "@/utils/api";
+import { apiFetch, getApiUrl } from "@/utils/api";
 
 /** El módulo está apagado en este servidor (`MOD_ENABLED` sin definir). */
 export class ModuloApagado extends Error {
@@ -63,7 +63,7 @@ export interface ModConnectUrl {
 export async function createModConnectUrl(): Promise<ModConnectUrl> {
   let res: Response;
   try {
-    res = await fetch(getApiUrl("/api/v1/mod/connect-url"), {
+    res = await apiFetch(getApiUrl("/api/v1/mod/connect-url"), {
       method: "POST",
       cache: "no-store",
       credentials: "include",

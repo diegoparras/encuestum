@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { getMe, logout, switchOrg, type Me } from "@/utils/auth";
 import { getApiUrl } from "@/utils/api";
+import { toast } from "sonner";
 import { MeProvider } from "./MeContext";
 import { MobileNotice } from "./MobileNotice";
 import { cn } from "@/lib/utils";
@@ -108,8 +109,8 @@ function AppMenu({ me }: { me: Me }) {
     try {
       await switchOrg(orgId);
       window.location.reload();
-    } catch {
-      /* ignore */
+    } catch (e) {
+      toast.error((e as Error)?.message || t("common.actionError"));
     }
   }
 
@@ -372,6 +373,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   // (a real 401 → go to login). We retry instead of pretending you're logged out.
   const [status, setStatus] = useState<"loading" | "ready" | "unauth" | "error">("loading");
 
+  // El editor es un espacio de trabajo: usa todo el ancho de la ventana.
+  const enEditor = /^\/surveys\/[^/]+\/edit\/?$/.test(usePathname());
+
   const cancelledRef = useRef(false);
   const load = useCallback(() => {
     setStatus((s) => (s === "ready" ? s : "loading"));
@@ -422,7 +426,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <div className="min-h-screen bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100">
         {/* Estándar Escriba §3.2: en el header, SOLO el logo y el menú kebab. */}
         <header className="sticky top-0 z-10 border-b border-neutral-200 bg-white/90 backdrop-blur dark:border-neutral-800 dark:bg-neutral-900/90">
-          <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+          <div className={cn("mx-auto flex h-14 items-center justify-between gap-4 px-4 sm:px-6", !enEditor && "max-w-6xl")}>
             <Link
               href="/surveys"
               className="flex items-center gap-2 text-lg font-bold tracking-tight text-neutral-900 dark:text-neutral-100"
@@ -434,9 +438,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">{children}</main>
+        <main className={enEditor ? undefined : "mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8"}>{children}</main>
       </div>
-      <MobileNotice />
+      {enEditor && <MobileNotice />}
     </MeProvider>
   );
 }

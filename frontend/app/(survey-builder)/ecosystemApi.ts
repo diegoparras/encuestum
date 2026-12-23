@@ -1,10 +1,10 @@
 // Organización: claves de la API pública, privacidad (retención y derechos de
 // las personas) y tope mensual de IA.
 
-import { getApiUrl } from "@/utils/api";
+import { apiFetch, getApiUrl } from "@/utils/api";
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(getApiUrl(path), {
+  const res = await apiFetch(getApiUrl(path), {
     cache: "no-store",
     credentials: "include",
     headers: init?.body ? { "Content-Type": "application/json" } : undefined,

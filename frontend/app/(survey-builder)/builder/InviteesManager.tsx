@@ -16,6 +16,7 @@ import {
 import { toast } from "sonner";
 import { surveyApi, type Invitee, type InviteTracking, type ReminderConfig } from "../surveyApi";
 import { readableForeground } from "./model";
+import { LoadErrorInline } from "@/components/LoadError";
 import { useI18n } from "@/lib/i18n";
 
 interface Props {
@@ -67,6 +68,7 @@ export function InviteesManager({ open, surveyId, accent, onClose }: Props) {
   const { t } = useI18n();
   const [invitees, setInvitees] = useState<Invitee[]>([]);
   const [loading, setLoading] = useState(false);
+  const [falla, setFalla] = useState<string | null>(null);
   const [raw, setRaw] = useState("");
   const [adding, setAdding] = useState(false);
   const [sending, setSending] = useState(false);
@@ -85,8 +87,9 @@ export function InviteesManager({ open, surveyId, accent, onClose }: Props) {
       ]);
       setInvitees(list);
       setTracking(tr);
+      setFalla(null);
     } catch (e) {
-      toast.error((e as Error)?.message || t("builder.inv.loadError"));
+      setFalla((e as Error)?.message || t("builder.inv.loadError"));
     } finally {
       setLoading(false);
     }
@@ -326,6 +329,10 @@ export function InviteesManager({ open, surveyId, accent, onClose }: Props) {
                 <span className="inline-flex items-center gap-2">
                   <Loader2 className="h-4 w-4 animate-spin" /> {t("builder.inv.loading")}
                 </span>
+              </div>
+            ) : falla ? (
+              <div className="p-3">
+                <LoadErrorInline message={falla} onRetry={load} />
               </div>
             ) : invitees.length === 0 ? (
               <div className="grid place-items-center py-10 text-sm text-neutral-400 dark:text-neutral-500">

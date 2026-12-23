@@ -128,7 +128,7 @@ export default function ReportPage() {
                   </span>
                 )}
                 {response.needs_review && (
-                  <span className="rounded-full px-3 py-1 text-xs font-semibold bg-amber-100 text-amber-700 dark:bg-amber-950/40">
+                  <span className="rounded-full px-3 py-1 text-xs font-semibold bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
                     {t("results.inReview")}
                   </span>
                 )}

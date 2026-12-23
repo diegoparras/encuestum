@@ -16,6 +16,7 @@ import {
   AlertTriangle,
   BarChart3,
   GraduationCap,
+  MoreHorizontal,
 } from "lucide-react";
 import {
   surveyApi,
@@ -30,14 +31,16 @@ import {
 } from "../builder/templates";
 import { useAsyncData } from "@/lib/useAsyncData";
 import { FolderTree, SIN_CLASIFICAR, TODAS } from "../FolderTree";
-import { LoadError } from "@/components/LoadError";
+import { LoadError, LoadErrorInline } from "@/components/LoadError";
+import { Menu } from "@/components/ui/menu";
 import { useI18n } from "@/lib/i18n";
 import { useMe } from "../MeContext";
+import { readableForeground } from "../builder/model";
 
 const STATUS_STYLE: Record<SurveySummary["status"], string> = {
   draft: "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300",
-  published: "bg-green-100 text-green-700 dark:bg-green-950/40",
-  closed: "bg-amber-100 text-amber-700 dark:bg-amber-950/40",
+  published: "bg-green-100 text-green-700 dark:bg-green-950/40 dark:text-green-300",
+  closed: "bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300",
 };
 
 export default function SurveysListPage() {
@@ -143,22 +146,23 @@ export default function SurveysListPage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-6 py-10">
-      <div className="flex items-center justify-between mb-8">
-        <div>
+    <div>
+      <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div className="min-w-0">
           <h1 className="text-2xl font-semibold">{t("surveys.title")}</h1>
           <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1">
             {t("surveys.subtitle")}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setTrashOpen(true)}
+            aria-label={t("surveys.trash")}
             title={t("surveys.trash")}
             className="inline-flex items-center gap-2 rounded-lg border border-neutral-300 dark:border-neutral-700 px-4 py-2 text-sm font-medium hover:bg-neutral-50 dark:hover:bg-neutral-800"
           >
             <Trash2 className="w-4 h-4" />
-            {t("surveys.trash")}
+            <span className="hidden sm:inline">{t("surveys.trash")}</span>
           </button>
           {!soloLectura && (<>
           <button
@@ -171,8 +175,8 @@ export default function SurveysListPage() {
           <button
             onClick={createSurvey}
             disabled={creating}
-            className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-white text-sm font-medium disabled:opacity-60"
-            style={{ backgroundColor: SURVEY_ACCENT }}
+            className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-60"
+            style={{ backgroundColor: SURVEY_ACCENT, color: readableForeground(SURVEY_ACCENT) }}
           >
             {creating ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -220,7 +224,7 @@ export default function SurveysListPage() {
           <div className="min-w-0 flex-1 divide-y divide-neutral-200 dark:divide-neutral-800 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900">
           {visibles.length === 0 && (
             <p className="px-5 py-10 text-center text-sm text-neutral-400">
-              No hay encuestas en esta carpeta. Arrastrá alguna hasta acá.
+              {t("surveys.emptyFolder")}
             </p>
           )}
           {visibles.map((s) => (
@@ -232,68 +236,65 @@ export default function SurveysListPage() {
                 e.dataTransfer.setData("text/survey-id", s.id);
                 e.dataTransfer.effectAllowed = "move";
               }}
-              className="flex items-center justify-between px-5 py-4 hover:bg-neutral-50 dark:hover:bg-neutral-800"
+              className="flex items-center gap-2 px-4 py-4 sm:gap-3 sm:px-5 hover:bg-neutral-50 dark:hover:bg-neutral-800"
             >
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <Link
                   href={`/surveys/${s.id}/edit`}
                   className="font-medium hover:underline truncate block"
                 >
                   {s.title || t("surveys.untitled")}
                 </Link>
-                <div className="mt-1 flex items-center gap-3 text-xs text-neutral-500 dark:text-neutral-400">
+                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-500 dark:text-neutral-400">
                   <span
                     className={`rounded-full px-2 py-0.5 font-medium ${STATUS_STYLE[s.status]}`}
                   >
                     {t(`surveys.status.${s.status}`)}
                   </span>
-                  <span>{t("surveys.responsesCount", { n: s.response_count })}</span>
+                  <Link href={`/surveys/${s.id}`} className="underline-offset-2 hover:underline">
+                    {t("surveys.responsesCount", { n: s.response_count })}
+                  </Link>
                   {s.is_evaluation && (
                     <span className="rounded-full bg-neutral-900/5 dark:bg-white/10 px-2 py-0.5 font-medium text-neutral-500 dark:text-neutral-400">
                       {t("surveys.exam")}
                     </span>
                   )}
-                  <span className="font-mono">/s/{s.slug}</span>
+                  <span className="hidden font-mono sm:inline">/s/{s.slug}</span>
                 </div>
               </div>
-              <div className="flex shrink-0 items-center gap-3">
-                {s.status === "published" && (
-                  <a
-                    href={`/s/${s.slug}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-sm text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100"
-                  >
-                    {t("surveys.view")} <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                )}
-                <button
-                  onClick={() => duplicate(s.id)}
-                  disabled={!!duplicatingId}
-                  title={t("surveys.duplicateTitle")}
-                  className="inline-flex items-center gap-1 text-sm text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 disabled:opacity-50"
-                >
-                  {duplicatingId === s.id ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Copy className="w-3.5 h-3.5" />
-                  )}
-                  {t("surveys.duplicate")}
-                </button>
-                <button
-                  onClick={() => trashSurvey(s.id)}
-                  disabled={!!trashingId}
-                  title={t("surveys.deleteTitle")}
-                  className="inline-flex items-center gap-1 text-sm text-neutral-500 dark:text-neutral-400 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-50"
-                >
-                  {trashingId === s.id ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Trash2 className="w-3.5 h-3.5" />
-                  )}
-                  {t("surveys.delete")}
-                </button>
-              </div>
+              <Link
+                href={`/surveys/${s.id}`}
+                aria-label={t("builder.page.responses")}
+                title={t("builder.page.responses")}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg p-2 text-sm font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-700 dark:hover:text-neutral-100 sm:px-3"
+              >
+                <BarChart3 className="h-4 w-4" />
+                <span className="hidden sm:inline">{t("builder.page.responses")}</span>
+              </Link>
+              {(s.status === "published" || !soloLectura) && (
+                <Menu
+                  label={t("builder.page.more")}
+                  trigger={
+                    duplicatingId === s.id || trashingId === s.id ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <MoreHorizontal className="h-5 w-5" />
+                    )
+                  }
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-700 dark:hover:text-neutral-100"
+                  items={[
+                    ...(s.status === "published"
+                      ? [{ key: "view", label: t("surveys.view"), icon: ExternalLink, onClick: () => window.open(`/s/${s.slug}`, "_blank", "noopener") }]
+                      : []),
+                    ...(soloLectura
+                      ? []
+                      : [
+                          { key: "dup", label: t("surveys.duplicate"), icon: Copy, onClick: () => duplicate(s.id), disabled: !!duplicatingId },
+                          { key: "del", label: t("surveys.deleteTitle"), icon: Trash2, danger: true, onClick: () => trashSurvey(s.id), disabled: !!trashingId },
+                        ]),
+                  ]}
+                />
+              )}
             </div>
           ))}
           </div>
@@ -571,8 +572,14 @@ function TemplateGallery({
 function OrgTemplates({ disabled }: { disabled: boolean }) {
   const { t } = useI18n();
   const router = useRouter();
-  const { data, setData } = useAsyncData(() => surveyApi.listTemplates().catch(() => []), []);
+  const { data, setData, status, error, reload } = useAsyncData(() => surveyApi.listTemplates(), []);
   const [busy, setBusy] = useState<string | null>(null);
+  if (status === "error")
+    return (
+      <div className="border-b border-neutral-200 px-6 py-4 dark:border-neutral-800">
+        <LoadErrorInline message={error} onRetry={reload} />
+      </div>
+    );
   if (!data?.length) return null;
   return (
     <div className="border-b border-neutral-200 px-6 py-4 dark:border-neutral-800">
@@ -607,8 +614,12 @@ function OrgTemplates({ disabled }: { disabled: boolean }) {
               title={t("surveys.deleteTemplate")}
               onClick={async () => {
                 if (!window.confirm(t("surveys.deleteTemplateConfirm", { name: tpl.title }))) return;
-                await surveyApi.deleteTemplate(tpl.id).catch(() => {});
-                setData((cur) => (cur ?? []).filter((x) => x.id !== tpl.id));
+                try {
+                  await surveyApi.deleteTemplate(tpl.id);
+                  setData((cur) => (cur ?? []).filter((x) => x.id !== tpl.id));
+                } catch (e) {
+                  toast.error((e as Error)?.message || t("common.actionError"));
+                }
               }}
               className="text-neutral-300 hover:text-red-600 dark:text-neutral-600"
             >

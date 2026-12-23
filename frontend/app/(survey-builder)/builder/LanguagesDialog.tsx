@@ -7,10 +7,11 @@
  * traducir, y quien responde lo ve en el idioma original.
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Languages, Loader2, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { surveyApi, type TranslationCoverage, type UsageInfo } from "../surveyApi";
+import { LoadErrorInline } from "@/components/LoadError";
 import { useDialogA11y } from "@/lib/useDialogA11y";
 import { useI18n } from "@/lib/i18n";
 
@@ -49,15 +50,19 @@ export function LanguagesDialog({
   const [filas, setFilas] = useState<{ source: string; text: string | null }[]>([]);
   const [cambios, setCambios] = useState<Record<string, string>>({});
 
-  useEffect(() => {
+  const [falla, setFalla] = useState<string | null>(null);
+
+  const cargar = useCallback(() => {
+    setFalla(null);
     surveyApi
       .translations(surveyId)
       .then((r) => {
         setOrigen(r.source_language);
         setCobertura(r.languages);
       })
-      .catch((e) => toast.error((e as Error).message));
-  }, [surveyId]);
+      .catch((e) => setFalla((e as Error)?.message || t("common.loadError.body")));
+  }, [surveyId, t]);
+  useEffect(cargar, [cargar]);
 
   async function traducir(langs: string[]) {
     setTrabajando(true);
@@ -76,9 +81,13 @@ export function LanguagesDialog({
   }
 
   async function abrirRevision(lang: string) {
-    setRevisando(lang);
-    setCambios({});
-    setFilas(await surveyApi.translationTexts(surveyId, lang).catch(() => []));
+    try {
+      setFilas(await surveyApi.translationTexts(surveyId, lang));
+      setCambios({});
+      setRevisando(lang);
+    } catch (e) {
+      toast.error((e as Error)?.message || t("common.loadError.title"));
+    }
   }
 
   async function guardarRevision() {
@@ -94,8 +103,12 @@ export function LanguagesDialog({
 
   async function quitar(lang: string) {
     if (!window.confirm(t("builder.lang.confirmRemove", { lang: nombreIdioma(lang, ui) }))) return;
-    await surveyApi.deleteTranslation(surveyId, lang).catch(() => {});
-    setCobertura((c) => (c ?? []).filter((x) => x.language !== lang));
+    try {
+      await surveyApi.deleteTranslation(surveyId, lang);
+      setCobertura((c) => (c ?? []).filter((x) => x.language !== lang));
+    } catch (e) {
+      toast.error((e as Error)?.message || t("common.actionError"));
+    }
   }
 
   const yaEstan = new Set((cobertura ?? []).map((c) => c.language));
@@ -118,7 +131,9 @@ export function LanguagesDialog({
             {t("builder.lang.intro", { lang: nombreIdioma(origen, ui) })}
           </p>
 
-          {cobertura === null ? (
+          {falla ? (
+            <LoadErrorInline message={falla} onRetry={cargar} />
+          ) : cobertura === null ? (
             <Loader2 className="h-5 w-5 animate-spin text-neutral-400" />
           ) : revisando ? (
             <div>

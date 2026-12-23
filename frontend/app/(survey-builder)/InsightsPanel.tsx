@@ -28,8 +28,9 @@ export function InsightsPanel({ surveyId, accent }: Props) {
     (async () => {
       try {
         setInsights(await surveyApi.getInsights(surveyId));
-      } catch {
-        /* none yet */
+      } catch (e: any) {
+        // Sin análisis todavía llega vacío, no como error: esto es una falla.
+        setError(e?.message || "No se pudieron cargar los insights.");
       } finally {
         setLoading(false);
       }

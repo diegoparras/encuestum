@@ -3,28 +3,32 @@
 @tailwind utilities;
 
 :root {
+  /* El prefijo --enc- es a propósito: SurveyJS usa --background, --border,
+     --primary… como respaldo de sus propios colores. Con el mismo nombre leía
+     estos valores HSL sueltos, que ahí no son un color válido, y las encuestas
+     perdían el fondo de las tarjetas, los bordes y el color de lo elegido. */
   /* Encuestum accent — oliva-limón #8FAF0E (identidad en el stack Escriba),
      en HSL para los tokens estilo shadcn. El oliva es claro: el texto sobre
      el acento va OSCURO (primary-foreground) para tener contraste AA. */
-  --background: 0 0% 100%;
-  --foreground: 0 0% 9%;
-  --border: 0 0% 89%;
-  --input: 0 0% 89%;
-  --ring: 72 85% 37%;
-  --primary: 72 85% 37%;
-  --primary-foreground: 80 70% 9%;
+  --enc-background: 0 0% 100%;
+  --enc-foreground: 0 0% 9%;
+  --enc-border: 0 0% 89%;
+  --enc-input: 0 0% 89%;
+  --enc-ring: 72 85% 37%;
+  --enc-primary: 72 85% 37%;
+  --enc-primary-foreground: 80 70% 9%;
 }
 
 /* Tema oscuro del chrome de la app (estándar Escriba, por data-theme). El
    acento oliva se aclara un poco para contrastar sobre superficies oscuras. */
 :root[data-theme="dark"] {
-  --background: 222 18% 7%;
-  --foreground: 220 15% 92%;
-  --border: 220 12% 20%;
-  --input: 220 12% 20%;
-  --ring: 73 60% 55%;
-  --primary: 73 60% 52%;
-  --primary-foreground: 80 70% 9%;
+  --enc-background: 222 18% 7%;
+  --enc-foreground: 220 15% 92%;
+  --enc-border: 220 12% 20%;
+  --enc-input: 220 12% 20%;
+  --enc-ring: 73 60% 55%;
+  --enc-primary: 73 60% 52%;
+  --enc-primary-foreground: 80 70% 9%;
   color-scheme: dark;
 }
 
@@ -38,8 +42,8 @@ body {
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
-  color: hsl(var(--foreground));
-  background-color: hsl(var(--background));
+  color: hsl(var(--enc-foreground));
+  background-color: hsl(var(--enc-background));
 }
 
 * {
@@ -49,6 +53,33 @@ body {
 a {
   color: inherit;
   text-decoration: none;
+}
+
+/* SurveyJS: valores de base para lo que el diseño de la encuesta no define
+   (applyTheme los pone en línea sobre el mismo elemento, así que ganan).
+   El borde de casilleros, círculos y campos tiene que verse (3:1): el de
+   fábrica era una sombra gris casi igual al fondo. */
+.sd-root-modern {
+  --sjs-editorpanel-backcolor: #fff;
+  --sjs-shadow-inner: inset 0 0 0 1px #85858d;
+}
+.sd-rating__item {
+  --sjs-shadow-small: 0 0 0 1px #85858d;
+}
+/* Con la encuesta en columna (ver centrarEncuesta), el título arranca donde
+   arrancan las preguntas y no en el borde de la pantalla. */
+.sd-root-modern:has(.sd-body--static) .sd-container-modern__title {
+  padding-inline: max(var(--enc-titulo-margen, 24px), calc((100% - 760px) / 2 + 40px));
+}
+@media (max-width: 640px) {
+  .sd-root-modern {
+    --enc-titulo-margen: 12px;
+  }
+}
+/* Las escalas largas siguen en una segunda línea en vez de salirse. */
+.sd-rating fieldset {
+  flex-wrap: wrap;
+  row-gap: 8px;
 }
 
 /* SurveyJS: barra de progreso limpia (modo una-pregunta-por-pantalla).

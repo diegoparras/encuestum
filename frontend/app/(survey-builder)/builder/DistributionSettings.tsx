@@ -9,6 +9,7 @@ import React, { useEffect, useState } from "react";
 import { Copy, Link2, Loader2, Plus, RefreshCw, Trash2, Users2, X } from "lucide-react";
 import { toast } from "sonner";
 import { surveyApi, type PublicResultsConfig, type Quota, type QuotaStatus } from "../surveyApi";
+import { LoadErrorInline } from "@/components/LoadError";
 import { useI18n } from "@/lib/i18n";
 
 type Pregunta = { name: string; title: string; choices: string[] };
@@ -42,6 +43,8 @@ const INPUT =
 export function DistributionSettings({ surveyId, slug }: { surveyId: string; slug?: string }) {
   const { t } = useI18n();
   const [loaded, setLoaded] = useState(false);
+  const [falla, setFalla] = useState<string | null>(null);
+  const [intento, setIntento] = useState(0);
   const [hidden, setHidden] = useState<string[]>([]);
   const [nuevo, setNuevo] = useState("");
   const [quotas, setQuotas] = useState<Quota[]>([]);
@@ -64,9 +67,11 @@ export function DistributionSettings({ surveyId, slug }: { surveyId: string; slu
         if (s.quotas?.length) setEstado(await surveyApi.quotaStatus(surveyId).catch(() => []));
         setLoaded(true);
       })
-      .catch(() => {});
+      .catch((e) => {
+        if (!ctrl.signal.aborted) setFalla((e as Error)?.message || "");
+      });
     return () => ctrl.abort();
-  }, [surveyId]);
+  }, [surveyId, intento]);
 
   async function guardar(patch: Parameters<typeof surveyApi.update>[1]) {
     setSaving(true);
@@ -85,6 +90,18 @@ export function DistributionSettings({ surveyId, slug }: { surveyId: string; slu
     }
   }
 
+  if (falla !== null)
+    return (
+      <div className="mt-5">
+        <LoadErrorInline
+          message={falla}
+          onRetry={() => {
+            setFalla(null);
+            setIntento((n) => n + 1);
+          }}
+        />
+      </div>
+    );
   if (!loaded) return null;
 
   const origen = typeof window !== "undefined" ? window.location.origin : "";

@@ -1,15 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Monitor, X, ZoomOut } from "lucide-react";
+import { Monitor, X } from "lucide-react";
 import { EncuestumLogo } from "@/components/EncuestumLogo";
 import { useI18n } from "@/lib/i18n";
 
-// Aviso para móviles: el builder de Encuestum es una interfaz de tres paneles
-// pensada para pantalla grande. En teléfonos recomendamos usar un ordenador o,
-// en su defecto, reducir el zoom del navegador. Se muestra una sola vez por
-// sesión y SOLO dentro del shell autenticado (AppShell) — nunca al responder una
-// encuesta pública, que no monta este componente.
+// Aviso para teléfonos: el editor anda por pestañas, pero armar una encuesta es
+// mucho más cómodo en pantalla grande. Se muestra una vez por sesión y SOLO en el
+// editor (lo monta AppShell): ver resultados desde el celular no molesta a nadie.
 const SESSION_KEY = "encuestum.mobileNotice.seen";
 // Sólo teléfonos: en tablet el editor pasa a pestañas y se usa bien.
 const MOBILE_QUERY = "(max-width: 640px)";
@@ -92,11 +90,6 @@ export function MobileNotice() {
             <Monitor className="mt-0.5 h-5 w-5 shrink-0 text-[#8faf0e]" />
             <span>{t("mobileNotice.body")}</span>
           </p>
-
-          <div className="flex gap-3 rounded-2xl bg-[#8faf0e]/10 p-3.5 text-sm leading-relaxed text-neutral-700 dark:bg-[#8faf0e]/10 dark:text-neutral-200">
-            <ZoomOut className="mt-0.5 h-5 w-5 shrink-0 text-[#8faf0e]" />
-            <span>{t("mobileNotice.zoomTip")}</span>
-          </div>
 
           <button
             type="button"

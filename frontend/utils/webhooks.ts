@@ -7,7 +7,7 @@
 // mandar la cookie de sesión; en un 4xx el backend devuelve
 // `{ detail: "mensaje en español" }` que surfacemos como `Error(detail)`.
 
-import { getApiUrl } from "@/utils/api";
+import { apiFetch, getApiUrl } from "@/utils/api";
 
 export interface Webhook {
   id: string;
@@ -35,7 +35,7 @@ async function errorMessage(res: Response, fallback: string): Promise<string> {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(getApiUrl(path), {
+  const res = await apiFetch(getApiUrl(path), {
     cache: "no-store",
     credentials: "include",
     ...init,

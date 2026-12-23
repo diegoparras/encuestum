@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Model } from "survey-core";
 // Debe ir antes de instanciar el Model: desactiva el atajo "valor|etiqueta".
-import "@/lib/surveyjs";
+import { centrarEncuesta } from "@/lib/surveyjs";
 import { Survey } from "survey-react-ui";
 import "survey-core/survey-core.min.css";
 import "survey-core/i18n/spanish";
@@ -23,7 +23,7 @@ import "survey-core/i18n/russian";
 import "survey-core/i18n/arabic";
 import "survey-core/i18n/korean";
 import { toast } from "sonner";
-import { perQuestionStyleCss, themeToDesign } from "../../../(survey-builder)/builder/model";
+import { FONDO_OSCURO, designToTheme, perQuestionStyleCss, themeToAccent, themeToDesign } from "../../../(survey-builder)/builder/model";
 import { absolutizeAssets, alignOverrideCss, buttonOverrideCss, cardsCss, ENC_ALIGN_CSS, fontsCss, loadFont, resolveAssetUrl } from "../../../(survey-builder)/builder/design";
 import { orgBranding } from "@/utils/auth";
 import { useI18n } from "@/lib/i18n";
@@ -290,30 +290,35 @@ export default function SurveyView({ slug }: { slug: string }) {
     const evalMeta = data.evaluation || {};
     const isExam = !!evalMeta.enabled;
     const survey = new Model(absolutizeAssets(examen?.schema || data.json_schema || {}));
+    centrarEncuesta(survey, examen?.schema || data.json_schema);
     fijarIdiomaOriginal(data.language || "es");
     survey.locale = idiomaInicial(data);
     // The custom video-response recorder reads this to upload to the right survey.
     survey.setVariable("encSlug", slug);
     const themeDesign = themeToDesign(data.theme);
-    if (data.theme) {
-      try {
-        const theme = absolutizeAssets(data.theme) as any;
-        // Paint the background full-screen from the page wrapper (below) instead
-        // of SurveyJS's own survey element, which in one-per-page mode is short
-        // and leaves a band below. So we drop the image here and make the survey
-        // surface transparent — the wrapper shows through.
-        if (theme.backgroundImage) {
-          delete theme.backgroundImage;
-          delete theme.backgroundOpacity;
-          theme.cssVariables = {
-            ...(theme.cssVariables || {}),
-            "--sjs-general-backcolor-dim": "transparent",
-          };
-        }
-        survey.applyTheme(theme);
-      } catch {
-        /* best-effort */
+    try {
+      // Una encuesta sin diseño propio (demos, creadas por API) se ve con el
+      // mismo diseño de base que muestra la vista previa del editor.
+      const theme = absolutizeAssets(data.theme ?? designToTheme(themeToAccent(null), themeDesign)) as any;
+      // Diseños oscuros guardados con el fondo claro de base: se corrigen al vuelo.
+      if (themeDesign.mode === "dark" && !themeDesign.backgroundColor) {
+        theme.cssVariables = { ...(theme.cssVariables || {}), "--sjs-general-backcolor-dim": FONDO_OSCURO };
       }
+      // Paint the background full-screen from the page wrapper (below) instead
+      // of SurveyJS's own survey element, which in one-per-page mode is short
+      // and leaves a band below. So we drop the image here and make the survey
+      // surface transparent — the wrapper shows through.
+      if (theme.backgroundImage) {
+        delete theme.backgroundImage;
+        delete theme.backgroundOpacity;
+        theme.cssVariables = {
+          ...(theme.cssVariables || {}),
+          "--sjs-general-backcolor-dim": "transparent",
+        };
+      }
+      survey.applyTheme(theme);
+    } catch {
+      /* best-effort */
     }
 
     // Funnel: primer valor respondido = "comenzó"; cada cambio de página marca

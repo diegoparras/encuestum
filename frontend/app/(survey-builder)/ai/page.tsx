@@ -448,7 +448,7 @@ function ProviderRow({
             </span>
           )}
           {!provider.enabled && (
-            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-950/40">
+            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
               {t("ai.row.disabled")}
             </span>
           )}
@@ -986,7 +986,7 @@ function PricesSection() {
                       <span
                         className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
                           row.source === "custom"
-                            ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40"
+                            ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
                             : "bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400"
                         }`}
                       >
