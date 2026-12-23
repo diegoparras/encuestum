@@ -21,9 +21,10 @@ from starlette.responses import Response, StreamingResponse
 
 from app.config import get_settings
 from app.db import get_session
-from app.deps import is_superadmin
-from app.models import Membership, Survey, User
-from app.security import read_purpose_token, read_session_token
+from app.deps import OrgContext, is_superadmin, user_from_session
+from app.models import Membership, Organization, Survey
+from app.scopes import allowed_folders, can_see
+from app.security import read_purpose_token
 from app.storage import FileNotFound, RangeNotSatisfiable, get_storage
 
 LOGGER = logging.getLogger("encuestum")
@@ -62,9 +63,8 @@ async def _gate_response_file(
 
     s = get_settings()
     raw = request.cookies.get(s.session_cookie)
-    user_id = read_session_token(raw) if raw else None
-    user = await session.get(User, user_id) if user_id else None
-    if not user or not user.is_active:
+    user = await user_from_session(session, raw)
+    if user is None:
         raise HTTPException(status_code=403, detail="Sin permiso para este archivo")
     if is_superadmin(user):
         return
@@ -82,6 +82,10 @@ async def _gate_response_file(
         )
     )
     if not member:
+        raise HTTPException(status_code=403, detail="Sin permiso para este archivo")
+    # Quien está limitado a ciertas carpetas tampoco ve los archivos de las otras.
+    ctx = OrgContext(user=user, org=await session.get(Organization, survey.org_id), membership=member)
+    if not can_see(survey, await allowed_folders(session, ctx)):
         raise HTTPException(status_code=403, detail="Sin permiso para este archivo")
 
 

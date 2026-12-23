@@ -42,6 +42,8 @@ class MeOut(BaseModel):
     orgs: List[OrgOut]
     active_org_id: uuid.UUID
     base_domain: Optional[str] = None
+    # Recién registrada y sin sesión: falta que abra el enlace de su email.
+    needs_verification: bool = False
 
 
 class SetSubdomainRequest(BaseModel):

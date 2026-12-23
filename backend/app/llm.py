@@ -117,7 +117,7 @@ async def structured(
         raise LLMNotConfigured("No LLM API key configured")
 
     # SSRF guard: el base_url del proveedor viene de config del usuario.
-    from app.net_guard import assert_public_url, UnsafeUrlError
+    from app.net_guard import UnsafeUrlError, assert_public_url, safe_client
 
     try:
         assert_public_url(base_url)
@@ -141,7 +141,7 @@ async def structured(
     }
 
     last_err = ""
-    async with httpx.AsyncClient(timeout=90) as client:
+    async with safe_client(timeout=90) as client:
         for attempt in range(max_retries + 1):
             usar_schema = base_url not in _SIN_JSON_SCHEMA
             payload = {

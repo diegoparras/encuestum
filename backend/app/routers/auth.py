@@ -17,6 +17,7 @@ from app.accounts import (
     create_account,
     find_or_create_federated_user,
     get_user_by_email,
+    revoke_sessions,
     set_session_cookies,
 )
 from app.config import get_settings
@@ -24,7 +25,7 @@ from app.db import get_session
 from app.deps import OrgContext, current_context
 from app.email import build_url, send_reset_email, send_verify_email
 from app.models import Membership, User
-from app.ratelimit import rate_limit
+from app.ratelimit import only_failures, rate_limit
 from app.schemas_auth import (
     ForgotPasswordRequest,
     LoginRequest,
@@ -144,7 +145,7 @@ async def sso_callback(
     is_admin = bool(role) and role == s.lockatus_admin_role
     user, org_id = await find_or_create_federated_user(session, email=email, name=name, is_admin=is_admin)
     resp = RedirectResponse(_frontend_url(_safe_next(txn.get("r"))), status_code=302)
-    set_session_cookies(resp, user.id, org_id)
+    set_session_cookies(resp, user, org_id)
     resp.delete_cookie(_OIDC_COOKIE, path="/")
     return resp
 
@@ -168,6 +169,7 @@ async def register(
     if not settings.allow_registration:
         raise HTTPException(status_code=403, detail="El registro está deshabilitado")
     await rate_limit(request, "register", limit=10, window_s=3600)
+    await _require_password_login(session, payload.email)
 
     user, org = await create_account(
         session,
@@ -180,8 +182,27 @@ async def register(
         await _send_verification(user)
     except Exception as exc:  # noqa: BLE001 — no bloquear el alta por el email
         LOGGER.warning("no se pudo enviar la verificación a %s: %s", user.email, exc)
-    set_session_cookies(response, user.id, org.id)
-    return await build_me(session, user, org.id)
+    me = await build_me(session, user, org.id)
+    if settings.require_email_verification:
+        # Sin sesión hasta que pruebe que el email es suyo: si no, se podría
+        # ocupar el de otra persona y quedar adentro esperándola.
+        me.needs_verification = True
+        return me
+    set_session_cookies(response, user, org.id)
+    return me
+
+
+async def _require_password_login(session: AsyncSession, email: str) -> None:
+    """Corta con 403 si la organización del dominio obliga a entrar por su SSO."""
+    from app.routers.sso_api import config_for_email
+
+    sso = await config_for_email(session, email)
+    if sso is not None and sso.enforce:
+        raise HTTPException(status_code=403, detail={
+            "code": "sso_required",
+            "message": "Tu organización ingresa con su proveedor de identidad (SSO).",
+            "start_url": f"/api/v1/auth/org-sso/start?email={urllib.parse.quote(email.strip())}",
+        })
 
 
 @router.post("/login", response_model=MeOut)
@@ -192,20 +213,12 @@ async def login(
     session: AsyncSession = Depends(get_session),
 ):
     settings = get_settings()
-    await rate_limit(request, "login", limit=10, window_s=300)
     # SSO obligatorio de la organización: ese dominio no entra con contraseña.
-    from app.routers.sso_api import config_for_email
-
-    sso = await config_for_email(session, payload.email)
-    if sso is not None and sso.enforce:
-        raise HTTPException(status_code=403, detail={
-            "code": "sso_required",
-            "message": "Tu organización ingresa con su proveedor de identidad (SSO).",
-            "start_url": f"/api/v1/auth/org-sso/start?email={urllib.parse.quote(payload.email.strip())}",
-        })
-    user = await get_user_by_email(session, payload.email)
-    if not user or not user.is_active or not verify_password(payload.password, user.password_hash):
-        raise HTTPException(status_code=401, detail="Email o contraseña incorrectos")
+    await _require_password_login(session, payload.email)
+    async with only_failures(request, "login", limit=10, window_s=300):
+        user = await get_user_by_email(session, payload.email)
+        if not user or not user.is_active or not verify_password(payload.password, user.password_hash):
+            raise HTTPException(status_code=401, detail="Email o contraseña incorrectos")
     if settings.require_email_verification and not user.email_verified:
         raise HTTPException(status_code=403, detail="Verificá tu email antes de ingresar")
 
@@ -218,7 +231,7 @@ async def login(
     ).first()
     if not first:
         raise HTTPException(status_code=403, detail="La cuenta no tiene organización")
-    set_session_cookies(response, user.id, first.org_id)
+    set_session_cookies(response, user, first.org_id)
     return await build_me(session, user, first.org_id)
 
 
@@ -247,7 +260,8 @@ async def forgot_password(
     user = await get_user_by_email(session, payload.email)
     # Always return the same message (no user enumeration).
     if user and user.is_active:
-        token = create_purpose_token("reset", {"sub": str(user.id)}, settings.reset_ttl_hours)
+        token = create_purpose_token(
+            "reset", {"sub": str(user.id), "e": user.session_epoch or 0}, settings.reset_ttl_hours)
         try:
             await send_reset_email(user.email, build_url("/reset", token=token))
         except Exception as exc:  # noqa: BLE001
@@ -268,7 +282,14 @@ async def reset_password(
     user = await session.get(User, uuid.UUID(data["sub"]))
     if not user or not user.is_active:
         raise HTTPException(status_code=400, detail="Cuenta no encontrada")
+    if data.get("e") != user.session_epoch:
+        # Ya se usó, o la contraseña se cambió después de pedirlo.
+        raise HTTPException(status_code=400, detail="El enlace es inválido o venció")
     user.password_hash = hash_password(payload.password)
+    # El enlace llegó a esa casilla: el email queda probado. Y quien estuviera
+    # adentro con la contraseña anterior, sale.
+    user.email_verified = True
+    revoke_sessions(user)
     session.add(user)
     await session.commit()
     return SimpleMessage(detail="Contraseña actualizada. Ya podés ingresar.")

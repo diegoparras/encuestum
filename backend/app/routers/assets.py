@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
+from app import scopes
 from app.config import get_settings
 from app.db import get_session
 from app.deps import OrgContext, current_context
@@ -62,7 +63,7 @@ def _to_out(a: Asset) -> AssetOut:
     )
 
 
-@router.post("", response_model=AssetOut, status_code=201)
+@router.post("", response_model=AssetOut, status_code=201, dependencies=[Depends(scopes.guard)])
 async def upload_asset(
     file: UploadFile = File(...),
     ctx: OrgContext = Depends(current_context),
@@ -114,7 +115,7 @@ async def list_assets(
     return [_to_out(a) for a in rows]
 
 
-@router.delete("/{asset_id}", status_code=204)
+@router.delete("/{asset_id}", status_code=204, dependencies=[Depends(scopes.guard)])
 async def delete_asset(
     asset_id: uuid.UUID,
     ctx: OrgContext = Depends(current_context),

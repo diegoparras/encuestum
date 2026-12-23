@@ -1,3 +1,5 @@
+import hashlib
+import hmac
 import logging
 import math
 import uuid
@@ -14,7 +16,7 @@ from sqlmodel import select
 from app.db import get_session
 from app.hygiene import counted_only
 from app.models import LtiResourceLink, Survey, SurveyResponse, SurveyInvitee, SurveyVisit
-from app.ratelimit import rate_limit
+from app.ratelimit import only_failures, rate_limit
 from app.schemas import (
     GradeQuestionRequest,
     PublicSurvey,
@@ -66,6 +68,16 @@ async def _find_invitee(session: AsyncSession, survey_id, email: str, code: str)
     return None
 
 
+async def _invitee_or_403(request: Request, bucket: str, s: Survey, email: str | None, code: str | None,
+                          session: AsyncSession, *, window_s: int) -> SurveyInvitee:
+    """El invitado de ese email y código. Limita los intentos fallidos."""
+    async with only_failures(request, bucket, limit=10, window_s=window_s):
+        inv = await _find_invitee(session, s.id, email or "", code or "")
+        if inv is None:
+            raise HTTPException(status_code=403, detail="Email o código inválido")
+        return inv
+
+
 def _valid_access(s: Survey, token: str | None) -> bool:
     """Public surveys need no token; gated ones require a token minted for this slug."""
     if getattr(s, "access_mode", "public") == "public":
@@ -73,7 +85,8 @@ def _valid_access(s: Survey, token: str | None) -> bool:
     if not token:
         return False
     data = read_purpose_token(_ACCESS_PURPOSE, token)
-    return bool(data and data.get("slug") == s.slug)
+    # El modo también: un acceso con PIN no sirve si después se pasó a lista.
+    return bool(data and data.get("slug") == s.slug and data.get("mode") == s.access_mode)
 
 
 def _lti_context(request: Request, s: Survey) -> dict | None:
@@ -273,9 +286,14 @@ def _public_payload(s: Survey, available: bool, reason: str | None, gated: bool)
     from app.translation import localize
 
     show_form = available and not gated
+    # Con tiempo límite o sorteo, las preguntas las entrega `/start`: si vinieran
+    # acá se verían todas, sin que corra el reloj.
+    from app import exam
+
+    con_intento = exam.settings(s.evaluation) is not None
     return PublicSurvey(
         slug=s.slug, title=s.title, language=s.language,
-        json_schema=localize(s.json_schema or {}, s.translations) if show_form else {},
+        json_schema=localize(s.json_schema or {}, s.translations) if show_form and not con_intento else {},
         languages=_idiomas(s),
         theme=s.theme,  # theme carries branding; safe to show on the gate
         evaluation=public_evaluation_meta(s.evaluation) if show_form else None,
@@ -355,7 +373,7 @@ async def get_public_survey(
 @router.get("/{slug}/challenge")
 async def captcha_challenge(slug: str, request: Request):
     """Fresh proof-of-work challenge for the anti-bot check on submit."""
-    await rate_limit(request, f"challenge:{slug}", limit=60, window_s=60)
+    await rate_limit(request, f"challenge:{slug}", limit=180, window_s=60)
     return captcha.make_challenge()
 
 
@@ -373,7 +391,7 @@ async def track_visit(
     request: Request,
     session: AsyncSession = Depends(get_session),
 ):
-    await rate_limit(request, f"track:{slug}", limit=120, window_s=60)
+    await rate_limit(request, f"track:{slug}", limit=600, window_s=60)
     s = await _visible(slug, session)
     visit = (
         await session.scalars(
@@ -408,7 +426,12 @@ class StartRequest(BaseModel):
 async def _attempt_key(request: Request, s: Survey, access_token: Optional[str], visitor_id: Optional[str], session) -> str:
     """Quién rinde. Con identidad (invitado, alumno del LMS) el intento es suyo
     en cualquier dispositivo; sin identidad, del navegador."""
-    k = await _draft_key(request, s, access_token, session)
+    k = await _identity_key(request, s, access_token, session)
+    if k and getattr(s, "anonymous", False):
+        # Hace falta que el reloj sea el mismo en otro dispositivo, pero en la
+        # base no puede quedar de quién es: sólo su huella con clave.
+        firma = hmac.new(get_settings().session_secret.encode(), f"attempt:{s.id}:{k}".encode(), hashlib.sha256)
+        return f"anon:{firma.hexdigest()[:32]}"
     if k:
         return k
     if visitor_id:
@@ -428,7 +451,7 @@ async def start_attempt(slug: str, payload: StartRequest, request: Request, sess
     from app.models import SurveyAttempt
     from app.translation import localize
 
-    await rate_limit(request, f"start:{slug}", limit=60, window_s=60)
+    await rate_limit(request, f"start:{slug}", limit=180, window_s=60)
     s = await _visible(slug, session)
     available, reason = await _availability(s, session)
     if not available:
@@ -507,7 +530,14 @@ async def _draft_key(request: Request, s: Survey, access_token: Optional[str], s
 
     Sin identidad (encuesta pública anónima) no se guarda nada en el servidor:
     ver `SurveyDraft`. Un vínculo LTI anónimo tampoco: guardar por `sub` sería
-    identificar a quien eligió no ser identificado."""
+    identificar a quien eligió no ser identificado. Y en una encuesta con
+    anonimato garantizado, nunca: serían sus respuestas con su código al lado."""
+    if getattr(s, "anonymous", False):
+        return None
+    return await _identity_key(request, s, access_token, session)
+
+
+async def _identity_key(request: Request, s: Survey, access_token: Optional[str], session) -> Optional[str]:
     lti = _lti_context(request, s)
     if lti:
         if not lti.get("sub") or lti.get("anonymous"):
@@ -536,7 +566,7 @@ async def get_draft(
     `enabled: false` le dice al navegador que no hace falta mandar borradores."""
     from app.models import SurveyDraft
 
-    await rate_limit(request, f"draft:{slug}", limit=120, window_s=60)
+    await rate_limit(request, f"draft:{slug}", limit=600, window_s=60)
     s = await _visible(slug, session)
     key = await _draft_key(request, s, access_token, session)
     if key is None:
@@ -564,7 +594,7 @@ async def save_draft(
 
     from app.models import SurveyDraft
 
-    await rate_limit(request, f"draft:{slug}", limit=120, window_s=60)
+    await rate_limit(request, f"draft:{slug}", limit=600, window_s=60)
     s = await _visible(slug, session)
     key = await _draft_key(request, s, payload.access_token, session)
     if key is None:
@@ -596,8 +626,6 @@ async def survey_access(
     request: Request,
     session: AsyncSession = Depends(get_session),
 ):
-    # Frena fuerza bruta de PIN / códigos de invitado.
-    await rate_limit(request, f"access:{slug}", limit=10, window_s=60)
     s = await _visible(slug, session)
     available, reason = await _availability(s, session)
     if not available:
@@ -609,14 +637,17 @@ async def survey_access(
     if mode == "public":
         pass
     elif mode == "pin":
-        if not s.access_pin or (payload.pin or "").strip() != s.access_pin:
-            raise HTTPException(status_code=403, detail="Clave incorrecta")
+        # Frena la fuerza bruta de PIN y de códigos de invitado.
+        async with only_failures(request, f"access:{slug}", limit=10, window_s=60):
+            if not s.access_pin or not hmac.compare_digest(
+                    (payload.pin or "").strip().encode(), s.access_pin.encode()):
+                raise HTTPException(status_code=403, detail="Clave incorrecta")
     elif mode == "list":
-        inv = await _find_invitee(session, s.id, payload.email or "", payload.code or "")
-        if not inv:
-            raise HTTPException(status_code=403, detail="Email o código inválido")
+        inv = await _invitee_or_403(request, f"access:{slug}", s, payload.email, payload.code, session, window_s=60)
         if inv.used_at is None:
-            inv.used_at = _utcnow()
+            from app.distribution import trace_time
+
+            inv.used_at = trace_time(s)
             # Si entró con el enlace, lo abrió (aunque su correo bloquee el píxel).
             inv.opened_at = inv.opened_at or inv.used_at
             session.add(inv)
@@ -629,6 +660,19 @@ async def survey_access(
     return {"access_token": token, "survey": _public_payload(s, True, None, gated=False)}
 
 
+def _submitter(slug: str, request: Request, payload: SubmitResponseRequest) -> Optional[str]:
+    """Quién entrega, según un token que firmamos nosotros, o None."""
+    from app.lti.state import LTI_COOKIE, LTI_PURPOSE
+
+    acceso = read_purpose_token(_ACCESS_PURPOSE, payload.access_token or "") or {}
+    if acceso.get("slug") == slug and acceso.get("code"):
+        return f"inv:{acceso['code']}"
+    lms = read_purpose_token(LTI_PURPOSE, request.cookies.get(LTI_COOKIE) or "") or {}
+    if lms.get("slug") == slug and lms.get("sub"):
+        return f"lms:{lms.get('link_id') or lms.get('mod_site_id')}:{lms['sub']}"
+    return None
+
+
 @router.post("/{slug}/submit", status_code=201)
 async def submit(
     slug: str,
@@ -636,8 +680,10 @@ async def submit(
     request: Request,
     session: AsyncSession = Depends(get_session),
 ):
-    # Anti-spam: tope de envíos por IP por encuesta.
-    await rate_limit(request, f"submit:{slug}", limit=15, window_s=60)
+    # Anti-spam: por persona si se sabe quién es; si no, por dirección de red
+    # (con margen para un curso que entrega a la vez desde la misma).
+    quien = _submitter(slug, request, payload)
+    await rate_limit(request, f"submit:{slug}", limit=15 if quien else 120, window_s=60, who=quien)
     s = await _visible(slug, session)
     # Reenvío de la misma respuesta (el navegador la guardó sin conexión y la
     # manda de nuevo, o se perdió la confirmación): no se duplica.
@@ -774,9 +820,8 @@ async def submit(
         datos = read_purpose_token(_ATTEMPT_PURPOSE, payload.attempt_token or "") or {}
         if datos.get("s") == str(s.id):
             intento = await session.get(SurveyAttempt, uuid.UUID(datos["a"]))
-        if intento is None and exam_cfg["groups"]:
-            # Sin intento no se sabe qué preguntas le tocaron: corregir todo
-            # sería ponerle 0 en las que nunca vio.
+        if intento is None:
+            # Sin intento no hay reloj ni se sabe qué preguntas le tocaron.
             raise HTTPException(status_code=409, detail="El examen no se inició bien. Recargá la página.")
         if intento is not None and intento.submitted_at is not None:
             raise HTTPException(status_code=409, detail="Ese intento ya se entregó.")
@@ -815,8 +860,6 @@ async def submit(
                 meta["drawn"] = list(intento.drawn)
             if intento.form:
                 meta["form"] = intento.form
-        else:
-            server_meta["no_attempt"] = True
         integridad = exam_mod.sanitize_integrity((payload.meta or {}).get("integrity")) if exam_cfg["signals"] else None
         if integridad:
             meta["integrity"] = integridad
@@ -872,15 +915,17 @@ async def submit(
     r.submitted_at = _utcnow()
     r.integrity_hash = response_hash(r)
     session.add(r)
+    from app.distribution import mark_responded, trace_time
+
     if intento is not None:
-        intento.submitted_at = r.submitted_at
-        intento.response_id = r.id
+        # En una anónima no se anota qué respuesta salió de qué intento, ni por
+        # el id ni por la hora.
+        intento.submitted_at = trace_time(s)
+        intento.response_id = None if anonima else r.id
         session.add(intento)
 
     # Seguimiento de la invitación: respondió. En una encuesta anónima sólo
     # se guarda el día (la hora exacta permitiría cruzarla con la respuesta).
-    from app.distribution import mark_responded
-
     await mark_responded(session, s.id, resp_code, day_only=anonima)
 
     # Funnel: si el cliente mandó su visitor_id, cerramos su visita como completa.
@@ -1001,13 +1046,10 @@ async def lookup_result(
 ):
     """A respondent (email-list access) comes back with their code to see their
     correction — once the owner has released results (or immediately)."""
-    await rate_limit(request, f"result:{slug}", limit=10, window_s=300)
     s = await _visible(slug, session)
     if getattr(s, "access_mode", "public") != "list":
         raise HTTPException(status_code=404, detail="Esta encuesta no permite consultar resultados")
-    inv = await _find_invitee(session, s.id, payload.email, payload.code)
-    if not inv:
-        raise HTTPException(status_code=403, detail="Email o código inválido")
+    inv = await _invitee_or_403(request, f"result:{slug}", s, payload.email, payload.code, session, window_s=300)
 
     results_mode = getattr(s, "results_mode", "immediate")
     if results_mode == "never":
@@ -1067,13 +1109,11 @@ async def create_appeal(slug: str, payload: AppealRequest, request: Request, ses
     from app.audit import record_event
     from app.models import GradeAppeal
 
-    await rate_limit(request, f"appeal:{slug}", limit=10, window_s=600)
+    await rate_limit(request, f"appeal:{slug}", limit=60, window_s=600)
     s = await _visible(slug, session)
     if getattr(s, "access_mode", "public") != "list":
         raise HTTPException(status_code=404, detail="Esta encuesta no admite reclamos")
-    inv = await _find_invitee(session, s.id, payload.email, payload.code)
-    if not inv:
-        raise HTTPException(status_code=403, detail="Email o código inválido")
+    inv = await _invitee_or_403(request, f"appeal-code:{slug}", s, payload.email, payload.code, session, window_s=300)
     modo = getattr(s, "results_mode", "immediate")
     if modo == "never" or (modo == "on_release" and not getattr(s, "results_released", False)):
         raise HTTPException(status_code=403, detail="Los resultados todavía no están disponibles.")
@@ -1120,16 +1160,13 @@ async def certificate(
 ):
     """Certificate data for a respondent who passed an assessment (email-list
     access). The frontend renders a printable certificate from this."""
-    await rate_limit(request, f"cert:{slug}", limit=10, window_s=300)
     from app.models import Organization
     s = await _visible(slug, session)
     if getattr(s, "access_mode", "public") != "list":
         raise HTTPException(status_code=404, detail="No disponible")
     if not (s.evaluation or {}).get("enabled"):
         raise HTTPException(status_code=404, detail="Esta encuesta no es una evaluación")
-    inv = await _find_invitee(session, s.id, payload.email, payload.code)
-    if not inv:
-        raise HTTPException(status_code=403, detail="Email o código inválido")
+    inv = await _invitee_or_403(request, f"cert:{slug}", s, payload.email, payload.code, session, window_s=300)
     if getattr(s, "results_mode", "immediate") == "on_release" and not getattr(s, "results_released", False):
         raise HTTPException(status_code=403, detail="Los resultados todavía no fueron publicados.")
 
@@ -1142,6 +1179,10 @@ async def certificate(
     ).first()
     if not r or not r.grade:
         raise HTTPException(status_code=404, detail="Todavía no tenés una respuesta corregida")
+
+    # Si el docente no muestra la nota, el certificado (que la trae) tampoco.
+    if getattr(s, "results_mode", "immediate") == "never" or (s.evaluation or {}).get("showScoreToRespondent") is False:
+        raise HTTPException(status_code=403, detail="Esta evaluación no emite certificado.")
 
     passing = float((s.evaluation or {}).get("passingScore", 60) or 60)
     pct = float((r.grade or {}).get("percent", 0) or 0)
@@ -1160,6 +1201,9 @@ async def certificate(
     }
 
 
+_MAX_LIVE_ANSWER = 20_000
+
+
 @router.post("/{slug}/grade-question")
 async def grade_question(
     slug: str,
@@ -1174,6 +1218,9 @@ async def grade_question(
     s = await _visible(slug, session)
     if getattr(s, "access_mode", "public") != "public" and not _valid_access(s, payload.access_token):
         raise HTTPException(status_code=403, detail="Necesitás acceso para esta encuesta.")
+    disponible, motivo = await _availability(s, session)
+    if not disponible:
+        raise HTTPException(status_code=403, detail=motivo or "Esta encuesta está cerrada.")
     evaluation = s.evaluation or {}
     if not evaluation.get("enabled") or evaluation.get("feedbackTiming") != "immediate":
         raise HTTPException(status_code=404, detail="Immediate feedback not enabled")
@@ -1188,11 +1235,19 @@ async def grade_question(
             from app.llm_calls import grade_open_answer
             ans = payload.answer
             student = ", ".join(str(a) for a in ans) if isinstance(ans, list) else ("" if ans is None else str(ans))
-            raw = await grade_open_answer(
-                language=s.language or "es", question_title=qcfg.get("title", payload.name),
-                model_answer=qcfg.get("modelAnswer", ""), key_concepts=qcfg.get("keyConcepts", []),
-                rubric=qcfg.get("rubric", []), max_points=points, student_answer=student,
-            )
+            if len(student) > _MAX_LIVE_ANSWER:
+                raise HTTPException(status_code=413, detail="La respuesta es demasiado larga para corregirla en vivo.")
+            from app.ai_config import resolve_provider
+            from app.ai_usage import track_ai_call
+
+            # Con el proveedor y el presupuesto de la organización, como el resto.
+            provider = await resolve_provider(session, s.org_id)
+            async with track_ai_call(session, provider, s.org_id, "grade", s.id):
+                raw = await grade_open_answer(
+                    language=s.language or "es", question_title=qcfg.get("title", payload.name),
+                    model_answer=qcfg.get("modelAnswer", ""), key_concepts=qcfg.get("keyConcepts", []),
+                    rubric=qcfg.get("rubric", []), max_points=points, student_answer=student,
+                )
             awarded = max(0.0, min(points, float(raw.get("score", 0) or 0)))
             return {"name": payload.name, "verdict": raw.get("verdict"), "awarded": round(awarded, 3),
                     "points": points, "feedback": raw.get("feedback", "")}

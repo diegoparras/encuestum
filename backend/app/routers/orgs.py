@@ -160,6 +160,9 @@ async def add_member(
             status_code=404,
             detail="No hay ninguna cuenta con ese email. La persona debe registrarse primero.",
         )
+    if get_settings().require_email_verification and not target.email_verified:
+        # La pudo crear cualquiera con ese email: no se la suma a ciegas.
+        raise HTTPException(status_code=409, detail="Esa cuenta todavía no verificó su email. Mandale una invitación.")
     existing = (
         await session.scalars(
             select(Membership).where(

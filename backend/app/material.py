@@ -17,6 +17,7 @@ Ahora:
 
 from __future__ import annotations
 
+import asyncio
 import io
 import re
 import unicodedata
@@ -105,12 +106,20 @@ def _pdf_text(data: bytes) -> str:
     return text
 
 
+_MAX_DOCX_XML = 40 * 1024 * 1024
+
+
 def _docx_text(data: bytes) -> str:
     """El texto de un .docx sin python-docx: es un zip con `word/document.xml`;
     cada `<w:p>` es un párrafo y el texto vive en los `<w:t>`."""
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as z:
-            xml = z.read("word/document.xml").decode("utf-8", errors="ignore")
+            # Un zip de pocos KB puede inflarse a cientos de MB: se lee con tope.
+            with z.open("word/document.xml") as f:
+                crudo = f.read(_MAX_DOCX_XML + 1)
+            if len(crudo) > _MAX_DOCX_XML:
+                raise MaterialError("El documento es demasiado grande.")
+            xml = crudo.decode("utf-8", errors="ignore")
     except (zipfile.BadZipFile, KeyError) as exc:
         raise MaterialError("No es un .docx válido.") from exc
     paras = []
@@ -145,17 +154,25 @@ async def fetch_url(url: str) -> str:
     guard SSRF (no sigue redirecciones a otro host sin revalidarlo)."""
     import httpx
 
-    from app.net_guard import UnsafeUrlError, assert_public_url
+    from app.net_guard import UnsafeUrlError, assert_public_url, safe_client
 
     actual = url
-    async with httpx.AsyncClient(timeout=20, follow_redirects=False) as client:
+    async with safe_client(timeout=20, follow_redirects=False) as client:
         for _ in range(4):
             try:
                 assert_public_url(actual)
             except UnsafeUrlError as exc:
                 raise MaterialError(f"Esa dirección no está permitida: {exc}") from exc
             try:
-                resp = await client.get(actual, headers={"User-Agent": "Encuestum/1.0 (material)"})
+                # De a partes: un cuerpo enorme se corta en el tope en vez de
+                # entrar entero en memoria.
+                async with client.stream("GET", actual, headers={"User-Agent": "Encuestum/1.0 (material)"}) as resp:
+                    data = b""
+                    if not resp.is_redirect:
+                        async for parte in resp.aiter_bytes():
+                            data += parte
+                            if len(data) >= MAX_BYTES:
+                                break
             except httpx.HTTPError as exc:
                 raise MaterialError(f"No se pudo abrir la página: {exc}") from exc
             if resp.status_code in (301, 302, 303, 307, 308) and resp.headers.get("location"):
@@ -166,10 +183,10 @@ async def fetch_url(url: str) -> str:
             raise MaterialError("La página redirige demasiadas veces.")
     if resp.status_code >= 400:
         raise MaterialError(f"La página devolvió {resp.status_code}.")
-    data = resp.content[:MAX_BYTES]
+    data = data[:MAX_BYTES]
     ctype = resp.headers.get("content-type", "").lower()
     if "pdf" in ctype or data[:5] == b"%PDF-":
-        return _pdf_text(data)
+        return await asyncio.to_thread(_pdf_text, data)
     if "html" in ctype or b"<html" in data[:2000].lower():
         return html_to_text(data.decode(resp.encoding or "utf-8", errors="ignore"))
     return _clean(data.decode(resp.encoding or "utf-8", errors="ignore"))

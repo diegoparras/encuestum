@@ -17,6 +17,7 @@ export default function SsoSection() {
   const { data, setData } = useAsyncData(() => ecosystemApi.sso(), []);
   const [form, setForm] = useState<Partial<SsoConfig> & { client_secret?: string; dominios?: string } | null>(null);
   const [saving, setSaving] = useState(false);
+  const [verificando, setVerificando] = useState<string | null>(null);
   if (!data) return null;
 
   const f = form ?? { ...data, dominios: (data.domains ?? []).join(", "), client_secret: "" };
@@ -40,6 +41,18 @@ export default function SsoSection() {
       toast.error((err as Error)?.message || t("integrations.sso.error"));
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function verificar(dominio: string) {
+    setVerificando(dominio);
+    try {
+      setData(await ecosystemApi.verifySsoDomain(dominio));
+      toast.success(t("integrations.sso.domainVerified"));
+    } catch (err) {
+      toast.error((err as Error)?.message || t("common.actionError"));
+    } finally {
+      setVerificando(null);
     }
   }
 
@@ -125,6 +138,31 @@ export default function SsoSection() {
             )}
           </div>
         </form>
+        {(data.domain_checks ?? []).map((d) => (
+          <div key={d.domain} className="rounded-lg border border-neutral-200 p-3 text-sm dark:border-neutral-700">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-medium text-neutral-800 dark:text-neutral-100">{d.domain}</span>
+              <span className={d.verified ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400"}>
+                {t(d.verified ? "integrations.sso.domainOk" : "integrations.sso.domainPending")}
+              </span>
+              {!d.verified && (
+                <Button type="button" size="sm" variant="outline" className="ml-auto" disabled={verificando !== null}
+                  onClick={() => verificar(d.domain)}>
+                  {verificando === d.domain && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {t("integrations.sso.domainCheck")}
+                </Button>
+              )}
+            </div>
+            {!d.verified && (
+              <div className="mt-2 space-y-1 text-xs text-neutral-600 dark:text-neutral-300">
+                <p>{t("integrations.sso.domainHow")}</p>
+                <code className="block break-all rounded bg-neutral-50 p-2 font-mono dark:bg-neutral-800/50">
+                  {d.record_name} TXT &quot;{d.record_value}&quot;
+                </code>
+              </div>
+            )}
+          </div>
+        ))}
         <p className="text-xs text-neutral-400 dark:text-neutral-500">{t("integrations.sso.hint")}</p>
       </CardContent>
     </Card>

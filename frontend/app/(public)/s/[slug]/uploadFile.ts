@@ -3,6 +3,12 @@
 // Shared by SurveyJS's onUploadFiles handler and the custom video recorder.
 import { getApiUrl } from "@/utils/api";
 
+// En una encuesta con clave o por invitación, subir también pide el acceso.
+let acceso: string | null = null;
+export function fijarAccesoDeSubida(token: string | null) {
+  acceso = token;
+}
+
 export async function uploadRespondentFile(
   slug: string,
   file: Blob & { type: string; size: number }
@@ -11,8 +17,9 @@ export async function uploadRespondentFile(
     getApiUrl(`/api/v1/survey/public/${encodeURIComponent(slug)}/upload-url`),
     {
       method: "POST",
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ content_type: file.type, size: file.size }),
+      body: JSON.stringify({ content_type: file.type, size: file.size, ...(acceso ? { access_token: acceso } : {}) }),
     }
   );
   if (!pre.ok) throw new Error(await pre.text().catch(() => "upload-url failed"));

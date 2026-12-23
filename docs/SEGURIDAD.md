@@ -57,7 +57,8 @@ El rate-limit necesita la IP del cliente. Por defecto **no** confía en `X-Forwa
 
 | Variable | Default | Descripción |
 |---|---|---|
-| `ENCUESTUM_TRUST_PROXY` | `false` | Ponelo en `true` **solo** si Encuestum está detrás de un proxy tuyo (nginx, Traefik, el proxy de EasyPanel) que setea `X-Forwarded-For`. Se toma el hop de más a la derecha. |
+| `ENCUESTUM_TRUST_PROXY` | `false` | Ponelo en `true` **solo** si Encuestum está detrás de un proxy tuyo (nginx, Traefik, el proxy de EasyPanel) que setea `X-Forwarded-For`. |
+| `ENCUESTUM_PROXY_IPS` | redes privadas | Desde qué direcciones se le cree a ese encabezado (separadas por espacios). Sólo hace falta si tu proxy llega con una IP pública. |
 
 > Regla: expuesto **directo** a internet → `false`. Detrás de un **proxy que controlás** →
 > `true` (si no, todos comparten la IP del proxy y el rate-limit no discrimina).

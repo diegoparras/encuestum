@@ -101,12 +101,12 @@ class LocalStorage:
             fh.write(data)
         return self.public_url(key)
 
-    def presign_upload(self, key: str, content_type: str) -> UploadTarget:
+    def presign_upload(self, key: str, content_type: str, size: int) -> UploadTarget:
         from app.security import create_purpose_token
 
         s = get_settings()
         token = create_purpose_token(
-            "upload", {"key": key, "ct": content_type}, max(1, s.upload_url_ttl // 3600) or 1
+            "upload", {"key": key, "ct": content_type, "size": size}, max(1, s.upload_url_ttl // 3600) or 1
         )
         # URL RELATIVA a propósito: el navegador la resuelve contra la base de la
         # API (misma-origen en la imagen all-in-one; el backend en dev). Antes se
@@ -119,13 +119,14 @@ class LocalStorage:
             public_url=self.public_url(key),
         )
 
-    def delete(self, key: str) -> None:
+    def delete(self, key: str, *, strict: bool = False) -> None:
         path = os.path.join(self.root, *key.split("/"))
         try:
             if os.path.exists(path):
                 os.remove(path)
         except OSError:
-            pass
+            if strict:
+                raise
 
     def open(self, key: str, range_header: str | None = None) -> StoredFile:
         path = os.path.join(self.root, *key.split("/"))
@@ -200,10 +201,12 @@ class S3Storage:
         )
         return self.public_url(key)
 
-    def presign_upload(self, key: str, content_type: str) -> UploadTarget:
+    def presign_upload(self, key: str, content_type: str, size: int) -> UploadTarget:
+        # El tamaño va firmado: el bucket rechaza un archivo de otro largo.
         url = self._client.generate_presigned_url(
             "put_object",
-            Params={"Bucket": self.bucket, "Key": self._full(key), "ContentType": content_type},
+            Params={"Bucket": self.bucket, "Key": self._full(key), "ContentType": content_type,
+                    "ContentLength": size},
             ExpiresIn=self.ttl,
         )
         return UploadTarget(
@@ -212,11 +215,13 @@ class S3Storage:
             public_url=self.public_url(key),
         )
 
-    def delete(self, key: str) -> None:
+    def delete(self, key: str, *, strict: bool = False) -> None:
+        """`strict`: avisa si no se pudo, para reintentarlo."""
         try:
             self._client.delete_object(Bucket=self.bucket, Key=self._full(key))
         except Exception:  # noqa: BLE001
-            pass
+            if strict:
+                raise
 
     def open(self, key: str, range_header: str | None = None) -> StoredFile:
         from botocore.exceptions import ClientError

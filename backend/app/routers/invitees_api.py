@@ -17,7 +17,7 @@ from app.audit import record_event
 from app.db import get_session
 from app.deps import OrgContext, current_context
 from app.hygiene import counted_only
-from app.models import SurveyInvitee, SurveyResponse, _utcnow
+from app.models import ROLE_VIEWER, SurveyInvitee, SurveyResponse, _utcnow
 from app.routers.admin import _require_admin, _survey_or_404
 
 router = APIRouter(prefix="/surveys", tags=["invitees"], dependencies=[Depends(scopes.guard)])
@@ -36,7 +36,8 @@ class InviteeOut(BaseModel):
     id: uuid.UUID
     email: str
     name: str | None
-    code: str
+    # None para quien sólo lee: con el código se responde como esa persona.
+    code: str | None
     used_at: datetime | None
     sent_at: datetime | None
     opened_at: datetime | None = None
@@ -46,8 +47,8 @@ class InviteeOut(BaseModel):
     created_at: datetime
 
     @classmethod
-    def of(cls, i: SurveyInvitee) -> "InviteeOut":
-        return cls(id=i.id, email=i.email, name=i.name, code=i.code,
+    def of(cls, i: SurveyInvitee, *, con_codigo: bool = True) -> "InviteeOut":
+        return cls(id=i.id, email=i.email, name=i.name, code=i.code if con_codigo else None,
                    used_at=i.used_at, sent_at=i.sent_at, opened_at=i.opened_at,
                    responded_at=i.responded_at, reminders_sent=i.reminders_sent or 0,
                    last_reminded_at=i.last_reminded_at, created_at=i.created_at)
@@ -66,7 +67,7 @@ async def list_invitees(
             .order_by(SurveyInvitee.created_at.asc())
         )
     ).all()
-    return [InviteeOut.of(i) for i in rows]
+    return [InviteeOut.of(i, con_codigo=ctx.role != ROLE_VIEWER) for i in rows]
 
 
 @router.post("/{sid}/invitees", response_model=List[InviteeOut])

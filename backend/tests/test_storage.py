@@ -42,7 +42,7 @@ def test_upload_url_rejects_bad_type_and_size():
     slug = _published(owner)
     anon = new_client()
     assert anon.post(f"/api/v1/survey/public/{slug}/upload-url",
-                     json={"content_type": "application/x-msdownload"}).status_code == 415
+                     json={"content_type": "application/x-msdownload", "size": 10}).status_code == 415
     assert anon.post(f"/api/v1/survey/public/{slug}/upload-url",
                      json={"content_type": "video/mp4", "size": 999_999_999}).status_code == 413
 
@@ -52,7 +52,7 @@ def test_upload_url_requires_published():
     r = owner.post("/api/v1/survey/surveys", json={"title": "D", "json_schema": SCHEMA})
     slug = r.json()["slug"]  # draft, not published
     assert new_client().post(f"/api/v1/survey/public/{slug}/upload-url",
-                             json={"content_type": "video/mp4"}).status_code == 404
+                             json={"content_type": "video/mp4", "size": 10}).status_code == 404
 
 
 class _FakeSettings:
@@ -69,8 +69,9 @@ class _FakeSettings:
 def test_s3_presign_offline(monkeypatch):
     monkeypatch.setattr(app.storage, "get_settings", lambda: _FakeSettings())
     st = app.storage.S3Storage()
-    t = st.presign_upload("responses/s1/abc.mp4", "video/mp4")
+    t = st.presign_upload("responses/s1/abc.mp4", "video/mp4", 1000)
     assert t.method == "PUT"
+    assert "content-length" in t.url  # el tamaño va firmado
     assert "X-Amz-Signature" in t.url and "acc.r2.cloudflarestorage.com" in t.url
     assert t.public_url == "https://cdn.example.com/responses/s1/abc.mp4"
 
@@ -85,7 +86,7 @@ def test_s3_public_url_relative_by_default(monkeypatch):
     monkeypatch.setattr(app.storage, "get_settings", lambda: _FakeSettingsPrivate())
     st = app.storage.S3Storage()
     assert st.public_url("responses/s1/abc.mp4") == "/assets/responses/s1/abc.mp4"
-    t = st.presign_upload("responses/s1/abc.mp4", "video/mp4")
+    t = st.presign_upload("responses/s1/abc.mp4", "video/mp4", 1000)
     assert t.public_url == "/assets/responses/s1/abc.mp4"
     # la subida sí va directo al bucket (URL prefirmada, por diseño)
     assert "acc.r2.cloudflarestorage.com" in t.url

@@ -15,6 +15,7 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
     try {
       const j = await res.json();
       if (typeof j?.detail === "string") msg = j.detail;
+      else if (typeof j?.detail?.message === "string") msg = j.detail.message;
     } catch {
       /* sin cuerpo */
     }
@@ -60,6 +61,8 @@ export interface SsoConfig {
   client_secret_set?: boolean;
   client_secret_hint?: string | null;
   domains?: string[];
+  /** Un dominio funciona recién cuando se prueba que es de la organización. */
+  domain_checks?: { domain: string; verified: boolean; record_name: string; record_value: string }[];
   enabled?: boolean;
   auto_provision?: boolean;
   default_role?: "member" | "viewer";
@@ -72,6 +75,8 @@ export const ecosystemApi = {
     issuer: string; client_id: string; client_secret?: string; domains: string[];
     enabled: boolean; auto_provision: boolean; default_role: string; enforce: boolean;
   }) => req<SsoConfig>("/api/v1/sso", { method: "PUT", body: JSON.stringify(body) }),
+  verifySsoDomain: (domain: string) =>
+    req<SsoConfig>("/api/v1/sso/verify", { method: "POST", body: JSON.stringify({ domain }) }),
   deleteSso: () => req<void>("/api/v1/sso", { method: "DELETE" }),
   workflow: () => req<{ require_publish_approval: boolean }>("/api/v1/workflow"),
   setWorkflow: (require_publish_approval: boolean) =>

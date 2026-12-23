@@ -1,5 +1,6 @@
 "use client";
 
+import { aCsv } from "@/lib/csv";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Loader2,
@@ -197,15 +198,14 @@ export function InviteesManager({ open, surveyId, accent, onClose }: Props) {
       toast.error(t("builder.inv.noExport"));
       return;
     }
-    const escape = (v: string) => `"${v.replace(/"/g, '""')}"`;
     const rows = [
       ["email", "nombre", "codigo", "enviada", "abierta", "entro", "respondio", "recordatorios"],
       ...invitees.map((i) => [
-        i.email, i.name || "", i.code, i.sent_at || "", i.opened_at || "", i.used_at || "",
+        i.email, i.name || "", i.code ?? "", i.sent_at || "", i.opened_at || "", i.used_at || "",
         i.responded_at || "", String(i.reminders_sent ?? 0),
       ]),
     ];
-    const csv = rows.map((r) => r.map((c) => escape(c)).join(",")).join("\r\n");
+    const csv = aCsv(rows);
     const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -356,7 +356,7 @@ export function InviteesManager({ open, surveyId, accent, onClose }: Props) {
                         <td className="px-3 py-2 text-neutral-700 dark:text-neutral-300">{i.email}</td>
                         <td className="px-3 py-2 text-neutral-500 dark:text-neutral-400">{i.name || "—"}</td>
                         <td className="px-3 py-2 font-mono text-xs text-neutral-500 dark:text-neutral-400">
-                          {i.code}
+                          {i.code ?? "—"}
                         </td>
                         <td className="px-3 py-2">
                           <InviteeStatus i={i} />

@@ -61,6 +61,22 @@ prendido() {
     *) return 1 ;;
   esac
 }
+# La dirección real de cada persona cuando hay un proxy adelante (Traefik en
+# EasyPanel, otro nginx…). Se confía sólo en lo que viene de redes privadas, que
+# es donde vive ese proxy; si el tuyo tiene una IP pública, va en
+# ENCUESTUM_PROXY_IPS (IPs o redes separadas por espacios, reemplaza la lista).
+REAL_IP=/etc/nginx/conf.d/real-ip.conf
+rm -f "$REAL_IP"
+if prendido "${ENCUESTUM_TRUST_PROXY:-}"; then
+  {
+    for red in ${ENCUESTUM_PROXY_IPS:-10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 127.0.0.0/8 fc00::/7 ::1}; do
+      echo "set_real_ip_from $red;"
+    done
+    echo "real_ip_header X-Forwarded-For;"
+    echo "real_ip_recursive on;"
+  } > "$REAL_IP"
+fi
+
 # Quién puede embeber las encuestas mientras alguna de las dos integraciones
 # con Moodle está activa. Sin definir (o vacía) queda `*`, que es lo que se
 # venía haciendo y lo que hace falta para que un LMS cualquiera las muestre. Un despliegue que conoce sus LMS puede

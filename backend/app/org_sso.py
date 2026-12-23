@@ -2,6 +2,9 @@
 
 Flujo (Authorization Code + PKCE, con secreto de cliente):
 
+0. La organización prueba que el dominio es suyo con un registro TXT en su DNS
+   (`verification_record`), o lo aprueba quien administra la plataforma. Hasta
+   entonces el dominio está cargado pero nadie entra por él.
 1. `/auth/org-sso/start?email=ana@escuela.edu` → se busca la organización por
    el dominio del email (o `?org=<slug>`), se descubre el proveedor en
    `<issuer>/.well-known/openid-configuration` y se redirige a su login.
@@ -21,6 +24,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import hmac
 import secrets
 import time
 import urllib.parse
@@ -63,6 +67,34 @@ def clean_domains(raw) -> list[str]:
     return out
 
 
+# ── Prueba de que el dominio es de la organización ──────────────────────────
+
+
+def verification_record(org_id, domain: str) -> tuple[str, str]:
+    """(nombre, valor) del registro TXT que prueba que `domain` es suyo. El
+    valor se deriva de la organización: el de una no le sirve a otra."""
+    firma = hmac.new(get_settings().session_secret.encode(), f"sso-domain:{org_id}:{domain}".encode(),
+                     hashlib.sha256).hexdigest()[:32]
+    return f"_encuestum.{domain}", f"encuestum-verify={firma}"
+
+
+async def _txt_records(name: str) -> list[str]:
+    """Los TXT de `name` (separado para poder simularlo en los tests)."""
+    import dns.asyncresolver
+    import dns.exception
+
+    try:
+        respuesta = await dns.asyncresolver.resolve(name, "TXT", lifetime=6)
+    except dns.exception.DNSException:
+        return []
+    return [b"".join(r.strings).decode("utf-8", "replace") for r in respuesta]
+
+
+async def domain_is_proven(org_id, domain: str) -> bool:
+    nombre, valor = verification_record(org_id, domain)
+    return any(hmac.compare_digest(t.strip().encode(), valor.encode()) for t in await _txt_records(nombre))
+
+
 def email_domain(email: str) -> str:
     return (email or "").rsplit("@", 1)[-1].strip().lower()
 
@@ -71,24 +103,20 @@ def email_domain(email: str) -> str:
 
 
 async def _get_json(url: str) -> dict:
-    import httpx
-
-    from app.net_guard import assert_public_url
+    from app.net_guard import assert_public_url, safe_client
 
     assert_public_url(url)
-    async with httpx.AsyncClient(timeout=10) as c:
+    async with safe_client(timeout=10) as c:
         r = await c.get(url)
     r.raise_for_status()
     return r.json()
 
 
 async def _post_form(url: str, data: dict) -> dict:
-    import httpx
-
-    from app.net_guard import assert_public_url
+    from app.net_guard import assert_public_url, safe_client
 
     assert_public_url(url)
-    async with httpx.AsyncClient(timeout=10) as c:
+    async with safe_client(timeout=10) as c:
         r = await c.post(url, data=data, headers={"Accept": "application/json"})
     try:
         return r.json()
@@ -172,7 +200,7 @@ async def finish(cfg, *, code: str, txn: dict) -> dict:
         raise SsoError("email", "El token no trae email (¿falta el scope «email»?)")
     if claims.get("email_verified") is False:
         raise SsoError("email", "El proveedor no verificó ese email")
-    if cfg.domains and email_domain(email) not in cfg.domains:
+    if email_domain(email) not in (cfg.verified_domains or []):
         raise SsoError("domain", f"{email} no es de un dominio de la organización")
     return claims
 
@@ -203,11 +231,21 @@ async def verify_id_token(token: str, *, meta: dict, client_id: str, nonce: str)
     return claims
 
 
+def domain_checks(cfg) -> list[dict]:
+    """Por cada dominio, si ya está probado y qué registro DNS lo prueba."""
+    out = []
+    for d in cfg.domains or []:
+        nombre, valor = verification_record(cfg.org_id, d)
+        out.append({"domain": d, "verified": d in (cfg.verified_domains or []),
+                    "record_name": nombre, "record_value": valor})
+    return out
+
+
 def view(cfg) -> dict:
     secreto = cfg.client_secret or ""
     return {
         "issuer": cfg.issuer, "client_id": cfg.client_id,
         "client_secret_set": bool(secreto), "client_secret_hint": ("…" + secreto[-4:]) if len(secreto) > 4 else None,
-        "domains": cfg.domains or [], "enabled": cfg.enabled, "auto_provision": cfg.auto_provision,
+        "domains": cfg.domains or [], "domain_checks": domain_checks(cfg), "enabled": cfg.enabled, "auto_provision": cfg.auto_provision,
         "default_role": cfg.default_role, "enforce": cfg.enforce, "redirect_uri": redirect_uri(),
     }

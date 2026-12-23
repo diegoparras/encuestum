@@ -417,7 +417,7 @@ export interface Invitee {
   id: string;
   email: string;
   name: string | null;
-  code: string;
+  code: string | null;
   used_at: string | null;
   sent_at: string | null;
   opened_at?: string | null;

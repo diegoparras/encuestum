@@ -1,3 +1,4 @@
+import asyncio
 import uuid
 from typing import Dict, List, Optional
 
@@ -812,7 +813,7 @@ async def extract_material(
     try:
         if file is not None:
             data = await file.read(MAX_BYTES + 1)
-            text = extract_text(file.filename or "", data)
+            text = await asyncio.to_thread(extract_text, file.filename or "", data)
             fuente = file.filename or "archivo"
         elif url and url.strip():
             text = await fetch_url(url.strip())

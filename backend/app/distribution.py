@@ -127,10 +127,20 @@ async def mark_opened(session: AsyncSession, token: str) -> bool:
         return False
     if inv is None or inv.opened_at is not None:
         return inv is not None
-    inv.opened_at = _now()
+    s = await session.get(Survey, inv.survey_id)
+    inv.opened_at = trace_time(s)
     session.add(inv)
     await session.commit()
     return True
+
+
+def trace_time(s: Optional[Survey]) -> datetime:
+    """La hora con que se anota lo que hace un invitado. En una encuesta anónima,
+    sólo el día: la hora exacta se podría cruzar con la de la respuesta."""
+    ahora = _now()
+    if s is not None and s.anonymous:
+        return ahora.replace(hour=0, minute=0, second=0, microsecond=0)
+    return ahora
 
 
 async def mark_responded(session: AsyncSession, survey_id, code: Optional[str], *, day_only: bool = False) -> None:

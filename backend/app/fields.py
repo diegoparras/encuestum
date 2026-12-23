@@ -187,6 +187,7 @@ def timing_by_question(responses: list) -> dict[str, dict]:
 # ── Resultados públicos ─────────────────────────────────────────────────────
 
 _MIN_PUBLIC = 5
+_MIN_PUBLIC_FLOOR = 3  # con una o dos respuestas, el resumen ES la respuesta de alguien
 
 
 def clean_public_results(raw, current: Optional[dict]) -> Optional[dict]:
@@ -207,7 +208,7 @@ def clean_public_results(raw, current: Optional[dict]) -> Optional[dict]:
         "enabled": bool(raw.get("enabled", True)),
         "token": token,
         "show_text": bool(raw.get("show_text", False)),
-        "min_responses": max(1, min(1000, minimo)),
+        "min_responses": max(_MIN_PUBLIC_FLOOR, min(1000, minimo)),
     }
 
 

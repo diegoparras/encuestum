@@ -28,7 +28,7 @@ def idp(monkeypatch):
     """Un proveedor OIDC simulado con una clave RSA de verdad."""
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     jwk = jwt.algorithms.RSAAlgorithm.to_jwk(key.public_key(), as_dict=True) | {"kid": "k1", "use": "sig"}
-    estado = {"claims": {}, "codigos": {}}
+    estado = {"claims": {}, "codigos": {}, "dns": {}}
 
     async def get_json(url):
         if url.endswith("/.well-known/openid-configuration"):
@@ -50,8 +50,22 @@ def idp(monkeypatch):
 
     monkeypatch.setattr(org_sso, "_get_json", get_json)
     monkeypatch.setattr(org_sso, "_post_form", post_form)
+
+    async def txt_records(name):
+        return estado["dns"].get(name, [])
+
+    monkeypatch.setattr(org_sso, "_txt_records", txt_records)
     org_sso._cache.clear()
     return estado
+
+
+def _probar_dominio(estado, admin, dominio):
+    """Publica el registro TXT que pide la configuración y lo verifica."""
+    prueba = next(d for d in admin.get("/api/v1/sso").json()["domain_checks"] if d["domain"] == dominio)
+    estado["dns"][prueba["record_name"]] = ["otra cosa", prueba["record_value"]]
+    r = admin.post("/api/v1/sso/verify", json={"domain": dominio})
+    assert r.status_code == 200, r.text
+    assert all(d["verified"] for d in r.json()["domain_checks"] if d["domain"] == dominio)
 
 
 def _login_sso(estado, email, **claims):
@@ -77,6 +91,11 @@ def test_sso_por_organizacion(idp):
     assert admin.put("/api/v1/sso", json={**base, "domains": ["no es dominio"]}).status_code == 422
     cfg = admin.put("/api/v1/sso", json={**base, "default_role": "viewer"}).json()
     assert cfg["client_secret_set"] and "s3cret" not in str(cfg) and cfg["redirect_uri"].endswith("/org-sso/callback")
+    # Cargar el dominio no alcanza: hasta probarlo, nadie entra por ahí.
+    assert new_client().get("/api/v1/auth/org-sso/lookup", params={"email": "x@escuela.edu"}).json() == {"sso": False}
+    r = admin.post("/api/v1/sso/verify", json={"domain": "escuela.edu"})
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "dns_not_found"
+    _probar_dominio(idp, admin, "escuela.edu")
     assert new_client().get("/api/v1/auth/org-sso/lookup", params={"email": "x@escuela.edu"}).json()["sso"] is True
     assert new_client().get("/api/v1/auth/org-sso/lookup", params={"email": "x@otra.com"}).json() == {"sso": False}
 
@@ -105,6 +124,7 @@ def test_sso_rechaza_tokens_manipulados(idp, monkeypatch):
     admin = new_client(); register(admin, email="jefa@colegio.org")
     admin.put("/api/v1/sso", json={"issuer": ISSUER, "client_id": "encuestum", "client_secret": "s3cret",
                                    "domains": ["colegio.org"], "auto_provision": False})
+    _probar_dominio(idp, admin, "colegio.org")
     # Sin alta automática, alguien que no es miembro no entra.
     _, destino = _login_sso(idp, "nuevo@colegio.org")
     assert "sso_error=no_access" in destino

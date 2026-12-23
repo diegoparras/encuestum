@@ -17,7 +17,7 @@ def test_password_reset_flow():
     assert r2.status_code == 200 and r2.json()["detail"] == r.json()["detail"]
 
     # SMTP no está configurado en tests, así que forjamos el token (mismo secreto).
-    token = create_purpose_token("reset", {"sub": uid}, get_settings().reset_ttl_hours)
+    token = create_purpose_token("reset", {"sub": uid, "e": 0}, get_settings().reset_ttl_hours)
     r = c.post("/api/v1/auth/reset-password", json={"token": token, "password": "nuevaClave123"})
     assert r.status_code == 200, r.text
 

@@ -32,6 +32,8 @@ export interface Me {
   orgs: Org[];
   active_org_id: string;
   base_domain?: string | null;
+  /** Cuenta recién creada, sin sesión hasta que confirme su email. */
+  needs_verification?: boolean;
 }
 
 export interface Member {

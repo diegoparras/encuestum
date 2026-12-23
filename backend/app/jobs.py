@@ -55,6 +55,7 @@ HANDLERS: dict[str, str] = {
     "email.send": "app.email:send_job",
     "grades.regrade_all": "app.routers.evaluation:regrade_all_job",
     "grade.response": "app.routers.evaluation:grade_response_job",
+    "files.delete": "app.privacy:delete_files_job",
 }
 
 

@@ -16,11 +16,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
 from app import org_sso
-from app.accounts import get_user_by_email, set_session_cookies
+from app.accounts import claim_unverified, get_user_by_email, set_session_cookies
 from app.audit import record_event
 from app.config import get_settings
 from app.db import get_session
-from app.deps import OrgContext, current_context
+from app.deps import OrgContext, current_context, is_superadmin
 from app.models import ROLE_ADMIN, ROLE_MEMBER, ROLE_RANK, ROLE_VIEWER, Membership, Organization, OrgSso, User
 from app.ratelimit import rate_limit
 from app.security import hash_password
@@ -44,7 +44,7 @@ async def config_for_email(session: AsyncSession, email: str) -> Optional[OrgSso
     if not dominio:
         return None
     for cfg in (await session.scalars(select(OrgSso).where(OrgSso.enabled == True))).all():  # noqa: E712
-        if dominio in (cfg.domains or []):
+        if dominio in (cfg.verified_domains or []):
             return cfg
     return None
 
@@ -118,6 +118,9 @@ async def callback(request: Request, code: Optional[str] = None, state: Optional
         await session.flush()
     elif not user.is_active:
         return volver("disabled")
+    elif not user.email_verified:
+        claim_unverified(user)
+        session.add(user)
     m = (await session.scalars(select(Membership).where(
         Membership.user_id == user.id, Membership.org_id == cfg.org_id))).first()
     if m is None:
@@ -131,7 +134,7 @@ async def callback(request: Request, code: Optional[str] = None, state: Optional
     record_event(session, action="auth.sso_login", org_id=cfg.org_id, actor=user, detail={"issuer": cfg.issuer})
     await session.commit()
     resp = RedirectResponse(_front(_safe_next(txn.get("r"))), status_code=302)
-    set_session_cookies(resp, user.id, cfg.org_id)
+    set_session_cookies(resp, user, cfg.org_id)
     resp.delete_cookie(org_sso.TXN_COOKIE, path="/")
     return resp
 
@@ -176,11 +179,7 @@ async def put_sso(payload: SsoIn, ctx: OrgContext = Depends(current_context), se
     issuer = payload.issuer.strip().rstrip("/")
     if not issuer.startswith("https://") and not get_settings().allow_private_outbound:
         raise HTTPException(status_code=422, detail="El emisor (issuer) tiene que ser https://")
-    # Un dominio pertenece a una sola organización.
-    for otro in (await session.scalars(select(OrgSso).where(OrgSso.org_id != ctx.org.id))).all():
-        choque = set(dominios) & set(otro.domains or [])
-        if choque:
-            raise HTTPException(status_code=409, detail=f"El dominio {sorted(choque)[0]} ya lo usa otra organización.")
+    await _reject_taken(session, ctx.org.id, dominios)
     try:
         await org_sso.discover(issuer)
     except org_sso.SsoError as exc:
@@ -192,6 +191,10 @@ async def put_sso(payload: SsoIn, ctx: OrgContext = Depends(current_context), se
     if payload.client_secret:
         cfg.client_secret = payload.client_secret.strip()
     cfg.domains, cfg.enabled, cfg.auto_provision = dominios, payload.enabled, payload.auto_provision
+    # Quien administra la plataforma aprueba al guardar; el resto prueba cada
+    # dominio nuevo en `/sso/verify`. Los ya probados se conservan.
+    cfg.verified_domains = dominios if is_superadmin(ctx.user) else [
+        d for d in dominios if d in (cfg.verified_domains or [])]
     cfg.default_role, cfg.enforce = payload.default_role, payload.enforce
     session.add(cfg)
     record_event(session, action="sso.configured", org_id=ctx.org.id, actor=ctx.user,
@@ -199,6 +202,45 @@ async def put_sso(payload: SsoIn, ctx: OrgContext = Depends(current_context), se
     await session.commit()
     await session.refresh(cfg)
     return {"configured": True, **org_sso.view(cfg)}
+
+
+class DomainIn(BaseModel):
+    domain: str = Field(min_length=3, max_length=255)
+
+
+@admin_router.post("/verify")
+async def verify_domain(payload: DomainIn, request: Request, ctx: OrgContext = Depends(current_context),
+                        session: AsyncSession = Depends(get_session)):
+    """Busca en el DNS el registro que prueba que el dominio es de la
+    organización y, si está, lo habilita."""
+    _require_admin(ctx)
+    await rate_limit(request, "sso-verify", limit=20, window_s=300)
+    cfg = (await session.scalars(select(OrgSso).where(OrgSso.org_id == ctx.org.id))).first()
+    dominio = payload.domain.strip().lower()
+    if cfg is None or dominio not in (cfg.domains or []):
+        raise HTTPException(status_code=404, detail="Ese dominio no está en la configuración. Guardala primero.")
+    if dominio not in (cfg.verified_domains or []):
+        await _reject_taken(session, ctx.org.id, [dominio])
+        if not is_superadmin(ctx.user) and not await org_sso.domain_is_proven(ctx.org.id, dominio):
+            raise HTTPException(status_code=409, detail={
+                "code": "dns_not_found",
+                "message": "Todavía no encontramos el registro TXT. Un cambio de DNS puede tardar unos minutos.",
+            })
+        cfg.verified_domains = [*(cfg.verified_domains or []), dominio]
+        session.add(cfg)
+        record_event(session, action="sso.domain_verified", org_id=ctx.org.id, actor=ctx.user, detail={"domain": dominio})
+        await session.commit()
+        await session.refresh(cfg)
+    return {"configured": True, **org_sso.view(cfg)}
+
+
+async def _reject_taken(session: AsyncSession, org_id: uuid.UUID, dominios: List[str]) -> None:
+    """Un dominio probado es de una sola organización. Cargarlo sin probarlo no
+    se lo quita a nadie."""
+    for otro in (await session.scalars(select(OrgSso).where(OrgSso.org_id != org_id))).all():
+        choque = set(dominios) & set(otro.verified_domains or [])
+        if choque:
+            raise HTTPException(status_code=409, detail=f"El dominio {sorted(choque)[0]} ya lo usa otra organización.")
 
 
 @admin_router.delete("", status_code=204)

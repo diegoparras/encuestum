@@ -10,11 +10,13 @@ from sqlalchemy import func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
+from app import scopes
+from app.audit import record_event
 from app.db import get_session
-from app.deps import current_user, require_superadmin
+from app.deps import OrgContext, current_user, require_superadmin
 from app.exporting import XLSX_MEDIA, export_rows, sheets_to_xlsx
 from app.hygiene import counted_only
-from app.models import Membership, Organization, Survey, SurveyResponse, User
+from app.models import ROLE_ADMIN, ROLE_RANK, Membership, Organization, Survey, SurveyResponse, User
 
 router = APIRouter(tags=["panel"])
 
@@ -52,8 +54,11 @@ async def org_overview(
     session: AsyncSession = Depends(get_session),
     user: User = Depends(current_user),
 ):
-    await _member(session, user.id, org_id)
+    m = await _member(session, user.id, org_id)
     surveys = (await session.scalars(select(Survey).where(Survey.org_id == org_id, Survey.deleted_at.is_(None)))).all()
+    ctx = OrgContext(user=user, org=await session.get(Organization, org_id), membership=m)
+    permitidas = await scopes.allowed_folders(session, ctx)
+    surveys = [s for s in surveys if scopes.can_see(s, permitidas)]
     counts = await _response_counts(session, [s.id for s in surveys])
     members = await session.scalar(
         select(func.count(Membership.id)).where(Membership.org_id == org_id)
@@ -83,7 +88,12 @@ async def org_export(
     session: AsyncSession = Depends(get_session),
     user: User = Depends(current_user),
 ):
-    await _member(session, user.id, org_id)
+    # Se lleva todas las respuestas de la organización, con nombres y notas.
+    m = await _member(session, user.id, org_id)
+    if ROLE_RANK.get(m.role, 0) < ROLE_RANK[ROLE_ADMIN]:
+        raise HTTPException(status_code=403, detail="Requiere rol 'admin' o superior")
+    record_event(session, action="org.exported", org_id=org_id, actor=user)
+    await session.commit()
     surveys = (
         await session.scalars(
             select(Survey)

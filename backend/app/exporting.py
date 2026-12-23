@@ -95,11 +95,30 @@ def export_rows(
     return rows
 
 
+# Excel no admite estos caracteres y una sola respuesta con uno tiraba abajo la
+# planilla entera.
+_CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
+_NUMERO_O_TELEFONO = re.compile(r"[+-][\d\s().,-]*")
+
+
+def _limpio(v):
+    return _CONTROL.sub("", v) if isinstance(v, str) else v
+
+
+def csv_cell(v):
+    """Un texto que empieza como fórmula (`=HYPERLINK(…)`) se ejecutaría al
+    abrir el CSV: el apóstrofo lo deja como texto. Números y teléfonos no."""
+    v = _limpio(v)
+    if isinstance(v, str) and v[:1] in ("=", "+", "-", "@", "\t", "\r") and not _NUMERO_O_TELEFONO.fullmatch(v):
+        return "'" + v
+    return v
+
+
 def rows_to_csv(rows: List[list]) -> bytes:
     import csv
 
     buf = io.StringIO()
-    csv.writer(buf).writerows(rows)
+    csv.writer(buf).writerows([[csv_cell(v) for v in row] for row in rows])
     return buf.getvalue().encode("utf-8-sig")  # BOM so Excel reads UTF-8
 
 
@@ -125,9 +144,12 @@ def sheets_to_xlsx(sheets: List[tuple]) -> bytes:
     if not sheets:
         wb.create_sheet("Vacío")
     for title, rows in sheets:
-        ws = wb.create_sheet(_safe_sheet_name(title, used))
+        ws = wb.create_sheet(_safe_sheet_name(_limpio(title), used))
         for row in rows or [[]]:
-            ws.append(row)
+            ws.append([_limpio(v) for v in row])
+            for c in ws[ws.max_row]:
+                if c.data_type == "f":  # lo que escribió alguien nunca es una fórmula
+                    c.data_type = "s"
     bio = io.BytesIO()
     wb.save(bio)
     bio.seek(0)

@@ -99,9 +99,7 @@ def sign(secret: str, body: bytes) -> str:
 
 
 async def post_webhook(url: str, secret: str, payload: dict, event: str = "response.created") -> bool:
-    import httpx
-
-    from app.net_guard import UnsafeUrlError, assert_public_url
+    from app.net_guard import UnsafeUrlError, assert_public_url, safe_client
 
     # Revalidar en CADA entrega, no solo al registrar el webhook: si validáramos
     # únicamente al crearlo, un dominio que resuelve a una IP pública en ese
@@ -125,7 +123,7 @@ async def post_webhook(url: str, secret: str, payload: dict, event: str = "respo
         "X-Encuestum-Signature": sign(secret, body),
     }
     try:
-        async with httpx.AsyncClient(timeout=10) as client:
+        async with safe_client(timeout=10) as client:
             resp = await client.post(url, content=body, headers=headers)
         if resp.status_code >= 400:
             LOGGER.warning("webhook %s -> HTTP %s", url, resp.status_code)

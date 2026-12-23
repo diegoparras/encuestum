@@ -6,7 +6,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
@@ -40,7 +40,8 @@ _RESP_TYPES = {
 
 class UploadUrlRequest(BaseModel):
     content_type: str
-    size: int | None = None
+    size: int = Field(gt=0)
+    access_token: str | None = None
 
 
 class UploadUrlOut(BaseModel):
@@ -67,6 +68,13 @@ async def response_upload_url(
     )
     if not survey or survey.status != "published":
         raise HTTPException(status_code=404, detail="Encuesta no disponible")
+    from app.routers.public import _availability, _lti_context, _valid_access
+
+    if not (_valid_access(survey, payload.access_token) or _lti_context(request, survey)):
+        raise HTTPException(status_code=403, detail="Necesitás acceso para esta encuesta.")
+    disponible, motivo = await _availability(survey, session)
+    if not disponible:
+        raise HTTPException(status_code=403, detail=motivo or "Esta encuesta está cerrada.")
 
     ct = (payload.content_type or "").lower().split(";")[0].strip()
     ext = _RESP_TYPES.get(ct)
@@ -75,11 +83,11 @@ async def response_upload_url(
     max_mb = s.asset_max_video_mb if ct.startswith("video") else (
         s.asset_max_audio_mb if ct.startswith("audio") else s.asset_max_image_mb
     )
-    if payload.size and payload.size > max_mb * 1024 * 1024:
+    if payload.size > max_mb * 1024 * 1024:
         raise HTTPException(status_code=413, detail=f"El archivo supera el máximo de {max_mb:g} MB")
 
     key = f"responses/{survey.id}/{uuid.uuid4().hex}{ext}"
-    target = await run_in_threadpool(get_storage().presign_upload, key, ct)
+    target = await run_in_threadpool(get_storage().presign_upload, key, ct, payload.size)
     return UploadUrlOut(
         method=target.method, upload_url=target.url, headers=target.headers,
         public_url=_viewable_url(target.public_url, key), max_mb=max_mb,
@@ -93,11 +101,14 @@ async def local_put(request: Request, token: str):
     data = read_purpose_token("upload", token)
     if not data or "key" not in data:
         raise HTTPException(status_code=400, detail="Token inválido o vencido")
-    body = await request.body()
-    s = get_settings()
-    if len(body) > (s.asset_max_video_mb + 5) * 1024 * 1024:
-        raise HTTPException(status_code=413, detail="Archivo demasiado grande")
+    # Tiene que medir lo que se declaró al pedir el permiso. De a partes, para no
+    # cargar en memoria un cuerpo que igual se va a rechazar.
+    body = bytearray()
+    async for parte in request.stream():
+        body += parte
+        if len(body) > int(data.get("size") or 0):
+            raise HTTPException(status_code=413, detail="El archivo no mide lo que se declaró.")
     ct = data.get("ct", "application/octet-stream")
-    await run_in_threadpool(get_storage().save_bytes, data["key"], body, ct)
+    await run_in_threadpool(get_storage().save_bytes, data["key"], bytes(body), ct)
     url = get_storage().public_url(data["key"])
     return {"ok": True, "public_url": _viewable_url(url, data["key"])}

@@ -91,10 +91,15 @@ async def _check_redis(client, key: str, limit: int, window_s: int) -> None:
         raise _too_many(ttl if ttl and ttl > 0 else window_s)
 
 
-async def rate_limit(request: Request, bucket: str, *, limit: int, window_s: int) -> None:
+async def rate_limit(request: Request, bucket: str, *, limit: int, window_s: int, who: str | None = None) -> None:
+    """Cuenta un pedido y corta con 429 al pasar `limit` en `window_s`.
+
+    `who`: a quién se le cuenta cuando ya se sabe quién es (un intento de examen,
+    una invitación). Sin eso es la dirección de red, y en un aula son todos la
+    misma: el límite de uno lo gastaba el curso entero."""
     if not get_settings().rate_limit_enabled:
         return
-    key = f"rl:{bucket}:{_client_ip(request)}"
+    key = f"rl:{bucket}:{who or _client_ip(request)}"
     client = _get_redis()
     if client is not None:
         try:
@@ -107,6 +112,47 @@ async def rate_limit(request: Request, bucket: str, *, limit: int, window_s: int
             # varias réplicas eso lo multiplica. Antes caía en silencio.
             _warn_redis_down(exc)
     _check_memory(key, limit, window_s)
+
+
+class only_failures:
+    """Limita los intentos FALLIDOS (clave, código, contraseña): cuentan sólo los
+    pedidos que terminan en 401 o 403.
+
+        async with only_failures(request, "login", limit=10, window_s=300):
+            ...  # levanta HTTPException si no corresponde
+
+    Que un curso entero entre a la vez con la clave correcta no es un ataque.
+    El intento se cuenta ANTES de evaluarlo y se devuelve si salió bien: con
+    muchos pedidos en paralelo, contarlo después dejaba probar de más."""
+
+    def __init__(self, request: Request, bucket: str, *, limit: int, window_s: int):
+        self.request, self.bucket, self.limit, self.window_s = request, bucket, limit, window_s
+
+    async def __aenter__(self):
+        await rate_limit(self.request, self.bucket, limit=self.limit, window_s=self.window_s)
+
+    async def __aexit__(self, tipo, exc, tb):
+        if isinstance(exc, HTTPException) and exc.status_code in (401, 403):
+            return False
+        await _give_back(f"rl:{self.bucket}:{_client_ip(self.request)}")
+        return False
+
+
+async def _give_back(key: str) -> None:
+    if not get_settings().rate_limit_enabled:
+        return
+    client = _get_redis()
+    if client is not None:
+        try:
+            if await client.decr(key) < 0:
+                await client.delete(key)  # venció mientras se atendía
+            return
+        except Exception as exc:  # noqa: BLE001
+            _warn_redis_down(exc)
+    with _lock:
+        if key in _hits:
+            start, count = _hits[key]
+            _hits[key] = (start, max(0, count - 1))
 
 
 _redis_warned_at = 0.0

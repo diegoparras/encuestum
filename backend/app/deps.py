@@ -1,6 +1,7 @@
 """Auth/context dependencies: current user, active organization, role guards."""
 
 from dataclasses import dataclass
+from typing import Optional
 import uuid
 
 from fastapi import Depends, HTTPException, Request
@@ -13,6 +14,19 @@ from app.models import Membership, Organization, User
 from app.security import read_session_token
 
 
+async def user_from_session(session: AsyncSession, token: Optional[str]) -> Optional[User]:
+    """La cuenta de una cookie de sesión, o None si no vale: vencida, de otra
+    cosa, de una cuenta desactivada o anterior a un cambio de contraseña."""
+    data = read_session_token(token) if token else None
+    if data is None:
+        return None
+    user_id, epoch = data
+    user = await session.get(User, user_id)
+    if user is None or not user.is_active or user.session_epoch != epoch:
+        return None
+    return user
+
+
 async def current_user(
     request: Request, session: AsyncSession = Depends(get_session)
 ) -> User:
@@ -20,12 +34,9 @@ async def current_user(
     token = request.cookies.get(s.session_cookie)
     if not token:
         raise HTTPException(status_code=401, detail="Not authenticated")
-    user_id = read_session_token(token)
-    if not user_id:
+    user = await user_from_session(session, token)
+    if user is None:
         raise HTTPException(status_code=401, detail="Invalid or expired session")
-    user = await session.get(User, user_id)
-    if not user or not user.is_active:
-        raise HTTPException(status_code=401, detail="Account not found or disabled")
     return user
 
 

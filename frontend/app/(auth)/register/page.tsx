@@ -24,6 +24,7 @@ function RegisterForm() {
   const [orgName, setOrgName] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
 
   const passwordTooShort = password.length > 0 && password.length < 8;
 
@@ -48,12 +49,17 @@ function RegisterForm() {
     }
     setLoading(true);
     try {
-      await register({
+      const me = await register({
         email: email.trim(),
         password,
         name: name.trim() || undefined,
         orgName: orgName.trim() || undefined,
       });
+      if (me.needs_verification) {
+        setAviso(t("auth.register.checkEmail"));
+        setLoading(false);
+        return;
+      }
       router.push(next);
       router.refresh();
     } catch (err) {
@@ -141,7 +147,13 @@ function RegisterForm() {
             </p>
           )}
 
-          <Button type="submit" className="w-full" disabled={loading}>
+          {aviso && (
+            <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+              {aviso}
+            </p>
+          )}
+
+          <Button type="submit" className="w-full" disabled={loading || !!aviso}>
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
             {loading ? t("auth.register.submitting") : t("auth.register.submit")}
           </Button>

@@ -29,23 +29,36 @@ def verify_password(password: str, password_hash: str) -> bool:
 
 
 # ── Session tokens ───────────────────────────────────────────────────────────
-def create_session_token(user_id: uuid.UUID) -> str:
+_SESSION_PURPOSE = "session"
+
+
+def create_session_token(user_id: uuid.UUID, epoch: int = 0) -> str:
     s = get_settings()
     now = datetime.now(timezone.utc)
     payload = {
+        "purpose": _SESSION_PURPOSE,
         "sub": str(user_id),
+        "e": epoch,
         "iat": int(now.timestamp()),
         "exp": int((now + timedelta(days=s.session_ttl_days)).timestamp()),
     }
     return jwt.encode(payload, s.session_secret, algorithm=_ALGO)
 
 
-def read_session_token(token: str) -> Optional[uuid.UUID]:
+def read_session_token(token: str) -> Optional[tuple[uuid.UUID, int]]:
+    """(usuario, época) de una sesión, o None.
+
+    Exige el propósito: la cookie del LMS, los enlaces por email y el resto de
+    los tokens se firman con el MISMO secreto y varios llevan un `sub` que pone
+    otro. Sin este chequeo, uno de esos en la cookie de sesión abría la cuenta
+    de cualquiera. La época la compara `app.deps.user_from_session`."""
     s = get_settings()
     try:
         payload = jwt.decode(token, s.session_secret, algorithms=[_ALGO])
-        return uuid.UUID(payload["sub"])
-    except (jwt.PyJWTError, KeyError, ValueError):
+        if payload.get("purpose") != _SESSION_PURPOSE:
+            return None
+        return uuid.UUID(payload["sub"]), int(payload["e"])
+    except (jwt.PyJWTError, KeyError, ValueError, TypeError, AttributeError):
         return None
 
 

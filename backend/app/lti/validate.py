@@ -10,13 +10,12 @@ import copy
 import logging
 import time
 
-import httpx
 import jwt
 from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicKey
 from jwt.algorithms import RSAAlgorithm
 
 from app.models import LtiPlatform
-from app.net_guard import UnsafeUrlError, assert_public_url
+from app.net_guard import UnsafeUrlError, assert_public_url, safe_client
 
 LOGGER = logging.getLogger(__name__)
 
@@ -83,7 +82,7 @@ async def _fetch_jwks_uncached(url: str) -> list[dict]:
         assert_public_url(url)
     except UnsafeUrlError as exc:
         raise LtiValidationError(f"jwks_url no permitida: {exc}") from exc
-    async with httpx.AsyncClient(timeout=10) as client:
+    async with safe_client(timeout=10) as client:
         resp = await client.get(url)
     resp.raise_for_status()
     body = resp.json()

@@ -56,6 +56,11 @@ class User(SQLModel, table=True):
     is_superadmin: bool = Field(
         sa_column=Column(Boolean, nullable=False, server_default="0"), default=False
     )
+    # Viaja en cada sesión y en cada enlace de contraseña: al subirlo, todos los
+    # anteriores dejan de valer (ver `app.accounts.revoke_sessions`).
+    session_epoch: int = Field(
+        sa_column=Column(Integer, nullable=False, server_default="0"), default=0
+    )
     created_at: datetime = Field(
         sa_column=Column(DateTime(timezone=True), nullable=False, default=_utcnow)
     )
@@ -659,6 +664,12 @@ class OrgSso(SQLModel, table=True):
     client_secret: Optional[str] = Field(sa_column=Column(String), default=None)
     # Dominios de email que entran por este proveedor (ej. ["escuela.edu"]).
     domains: list = Field(sa_column=Column(JSON, nullable=False), default_factory=list)
+    # Los que la organización demostró que son suyos. Sólo por estos se entra:
+    # sin la prueba, cualquiera podría reclamar un dominio ajeno y firmar, con
+    # su propio proveedor, la identidad de quien quisiera.
+    verified_domains: list = Field(
+        sa_column=Column(JSON, nullable=False, server_default="[]"), default_factory=list
+    )
     enabled: bool = Field(sa_column=Column(Boolean, nullable=False, server_default="1"), default=True)
     # Alta automática de quien entra por SSO, con este rol.
     auto_provision: bool = Field(sa_column=Column(Boolean, nullable=False, server_default="1"), default=True)

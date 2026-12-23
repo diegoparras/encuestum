@@ -27,7 +27,7 @@ import { FONDO_OSCURO, designToTheme, perQuestionStyleCss, themeToAccent, themeT
 import { absolutizeAssets, alignOverrideCss, buttonOverrideCss, cardsCss, ENC_ALIGN_CSS, fontsCss, loadFont, resolveAssetUrl } from "../../../(survey-builder)/builder/design";
 import { orgBranding } from "@/utils/auth";
 import { useI18n } from "@/lib/i18n";
-import { uploadRespondentFile } from "./uploadFile";
+import { fijarAccesoDeSubida, uploadRespondentFile } from "./uploadFile";
 import { registerVideoResponseQuestion } from "./VideoResponseQuestion";
 import { AccessGate, PostSubmitScreen, useMagicLinkParams } from "./AccessGate";
 
@@ -55,6 +55,7 @@ interface EvaluationMeta {
     maxAttempts?: number;
     groups?: Record<string, number>;
     signals?: boolean;
+    forms?: number;
   };
 }
 
@@ -114,10 +115,16 @@ export default function SurveyView({ slug }: { slug: string }) {
     };
     enviar();
     window.addEventListener("online", enviar);
-    return () => window.removeEventListener("online", enviar);
+    // Y cada medio minuto, por si el que no contestaba era el servidor.
+    const reloj = window.setInterval(enviar, 30_000);
+    return () => {
+      window.removeEventListener("online", enviar);
+      window.clearInterval(reloj);
+    };
   }, [t]);
   // Access token for gated (pin/list) surveys; set once the access gate passes.
   const [accessToken, setAccessToken] = useState<string | null>(null);
+  useEffect(() => fijarAccesoDeSubida(accessToken), [accessToken]);
   // Post-submit screen for list-mode surveys (thank-you + result lookup).
   const [postSubmit, setPostSubmit] = useState<{ pending: boolean } | null>(null);
   const magic = useMagicLinkParams();
@@ -202,7 +209,12 @@ export default function SurveyView({ slug }: { slug: string }) {
   const integ = data?.evaluation?.integrity;
   const necesitaIntento =
     !!data?.evaluation?.enabled &&
-    !!(integ?.timeLimitSec || (integ?.groups && Object.keys(integ.groups).length) || integ?.signals);
+    !!(
+      integ?.timeLimitSec ||
+      (integ?.groups && Object.keys(integ.groups).length) ||
+      integ?.signals ||
+      (integ?.forms ?? 0) >= 2
+    );
   const listoParaIntento =
     status === "ready" && !!data && data.available !== false && !(data.gated === true && !accessToken);
   const [examen, setExamen] = useState<{
@@ -593,6 +605,12 @@ export default function SurveyView({ slug }: { slug: string }) {
           setOffline(true);
           return;
         }
+        if (res.status === 429 || res.status >= 500) {
+          // El servidor está ocupado o caído: no es un rechazo, se reintenta.
+          encolar(slug, cuerpo);
+          setOffline(true);
+          return;
+        }
         const body = await res.json().catch(() => null);
         if (!res.ok) {
           // Cupo lleno u otro rechazo del servidor: se muestra el motivo en vez
@@ -841,7 +859,7 @@ export default function SurveyView({ slug }: { slug: string }) {
           ENC_ALIGN_CSS +
           cardsCss(design.mode === "dark") +
           buttonOverrideCss(design.buttonColor, design.buttonShadow) +
-          perQuestionStyleCss(data?.json_schema, design) +
+          perQuestionStyleCss(examen?.schema || data?.json_schema, design) +
           fontsCss(design) +
           alignOverrideCss(design) +
           ENC_EMBED_CSS}

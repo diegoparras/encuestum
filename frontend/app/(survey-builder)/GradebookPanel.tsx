@@ -1,5 +1,6 @@
 "use client";
 
+import { aCsv } from "@/lib/csv";
 import React, { useMemo, useState } from "react";
 import { Download, ArrowUpDown, Search, X } from "lucide-react";
 import { surveyApi, GradebookRow, SURVEY_ACCENT } from "./surveyApi";
@@ -128,11 +129,7 @@ export function GradebookPanel({ surveyId, accent = SURVEY_ACCENT }: Props) {
       r.percent ?? "",
       rowState(r).label,
     ]);
-    const csv = [header, ...lines]
-      .map((row) =>
-        row.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")
-      )
-      .join("\r\n");
+    const csv = aCsv([header, ...lines]);
     // BOM UTF-8 para que Excel respete los acentos.
     const blob = new Blob(["﻿" + csv], {
       type: "text/csv;charset=utf-8",

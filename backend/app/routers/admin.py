@@ -20,6 +20,7 @@ from app.exporting import CSV_MEDIA, XLSX_MEDIA, export_rows, rows_to_csv, sheet
 from app.audit import record_event
 from app.hygiene import counted_only
 from app.models import Survey, SurveyResponse, _utcnow
+from app.privacy import forget_files, response_files
 from app.schemas import (
     VALID_STATUSES, ResponseItem, SurveyCreateRequest, SurveyDetail,
     SurveySummary, SurveyUpdateRequest,
@@ -626,6 +627,9 @@ async def purge_survey(
         detail={"title": s.title, "responses_deleted": len(ids),
                 "response_ids": [str(i) for i in ids[:5000]]},
     )
+    archivos = {k for (a,) in await session.execute(
+        select(SurveyResponse.answers).where(SurveyResponse.survey_id == sid)) for k in response_files(sid, a)}
+    forget_files(session, sid, sorted(archivos), org_id=ctx.org.id)
     await session.execute(delete(SurveyResponse).where(SurveyResponse.survey_id == sid))
     await session.delete(s)
     await session.commit()
@@ -963,6 +967,7 @@ async def _registrar_borrado(session: AsyncSession, ctx: OrgContext, s, r) -> No
                 "submitted_at": r.submitted_at.isoformat() if r.submitted_at else None,
                 "integrity_hash": r.integrity_hash},
     )
+    forget_files(session, s.id, response_files(s.id, r.answers), org_id=ctx.org.id)
     session.add(
         ResponseDeletion(
             survey_id=s.id,

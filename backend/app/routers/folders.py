@@ -57,6 +57,14 @@ async def _folder_or_404(fid: uuid.UUID, org_id: uuid.UUID, session: AsyncSessio
     return f
 
 
+async def _en_alcance(fid: Optional[uuid.UUID], ctx: OrgContext, session: AsyncSession) -> None:
+    """404 si esta persona está limitada a otras carpetas (o quiere usar la raíz,
+    que queda fuera de cualquier alcance). `scopes.guard` sólo mira `{sid}`."""
+    permitidas = await scopes.allowed_folders(session, ctx)
+    if permitidas is not None and fid not in permitidas:
+        raise HTTPException(status_code=404, detail="Carpeta no encontrada")
+
+
 async def _descendientes(fid: uuid.UUID, org_id: uuid.UUID, session: AsyncSession) -> set:
     """Ids de todo el subárbol que cuelga de `fid`, sin incluirla."""
     todas = (
@@ -118,6 +126,7 @@ async def create_folder(
 ):
     if payload.parent_id is not None:
         await _folder_or_404(payload.parent_id, ctx.org.id, session)
+    await _en_alcance(payload.parent_id, ctx, session)
     f = SurveyFolder(
         org_id=ctx.org.id,
         parent_id=payload.parent_id,
@@ -140,17 +149,20 @@ async def update_folder(
     session: AsyncSession = Depends(get_session),
 ):
     f = await _folder_or_404(fid, ctx.org.id, session)
+    await _en_alcance(fid, ctx, session)
     if payload.name is not None:
         f.name = payload.name.strip()
     if payload.color is not None:
         f.color = payload.color
 
     if payload.move_to_root:
+        await _en_alcance(None, ctx, session)
         f.parent_id = None
     elif payload.parent_id is not None:
         if payload.parent_id == fid:
             raise HTTPException(status_code=400, detail="Una carpeta no puede contenerse a sí misma")
         await _folder_or_404(payload.parent_id, ctx.org.id, session)
+        await _en_alcance(payload.parent_id, ctx, session)
         # Meterla dentro de su propia descendencia dejaría un ciclo.
         if payload.parent_id in await _descendientes(fid, ctx.org.id, session):
             raise HTTPException(
@@ -177,6 +189,9 @@ async def delete_folder(
     puede costar trabajo perdido."""
     f = await _folder_or_404(fid, ctx.org.id, session)
     padre = f.parent_id
+    # Lo de adentro sube a la carpeta de arriba: las dos tienen que ser suyas.
+    await _en_alcance(fid, ctx, session)
+    await _en_alcance(padre, ctx, session)
 
     hijas = (
         await session.scalars(

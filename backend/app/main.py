@@ -111,7 +111,8 @@ _UPLOAD_PATHS = ("/api/v1/uploads/local", "/api/v1/assets")
 
 @app.middleware("http")
 async def limit_body_size(request: Request, call_next) -> Response:
-    if request.url.path.startswith(_UPLOAD_PATHS):
+    # El material para generar preguntas (PDF, DOCX) tiene su propio tope de 15 MB.
+    if request.url.path.startswith(_UPLOAD_PATHS) or request.url.path.endswith("/material"):
         return await call_next(request)
     cl = request.headers.get("content-length")
     if cl is not None:
@@ -132,7 +133,7 @@ async def security_headers(request: Request, call_next) -> Response:
     response.headers.setdefault("X-XSS-Protection", "0")
     if settings.enable_hsts and request.url.scheme == "https":
         response.headers.setdefault(
-            "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
+            "Strict-Transport-Security", "max-age=31536000"
         )
     return response
 

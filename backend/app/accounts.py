@@ -25,6 +25,26 @@ async def get_user_by_email(session: AsyncSession, email: str) -> Optional[User]
     ).first()
 
 
+def revoke_sessions(user: User) -> None:
+    """Cierra todas las sesiones de la cuenta e invalida los enlaces de
+    contraseña que ya se mandaron. Falta el commit."""
+    user.session_epoch = (user.session_epoch or 0) + 1
+
+
+def claim_unverified(user: User) -> None:
+    """Un proveedor de identidad acaba de probar que este email es de quien
+    entra, y la cuenta existía SIN verificar: la pudo crear otra persona con un
+    email ajeno. Se le corta el acceso (contraseña y sesiones) antes de
+    entregársela a su dueño. Falta el commit."""
+    import secrets as _secrets
+
+    if user.email_verified:
+        return
+    user.password_hash = hash_password(_secrets.token_urlsafe(32))
+    user.email_verified = True
+    revoke_sessions(user)
+
+
 async def create_account(
     session: AsyncSession,
     *,
@@ -93,6 +113,10 @@ async def find_or_create_federated_user(
         await session.refresh(user)
         return user, org.id
 
+    if not user.email_verified:
+        claim_unverified(user)
+        session.add(user)
+        await session.commit()
     # Usuario existente: promovemos a superadmin si el hub lo indica (idempotente).
     if is_admin and not user.is_superadmin:
         user.is_superadmin = True
@@ -131,10 +155,9 @@ async def build_me(session: AsyncSession, user: User, active_org_id: uuid.UUID) 
         for (m, org) in rows
     ]
     settings = get_settings()
-    is_super = user.is_superadmin or (
-        settings.superadmin_email is not None
-        and user.email.lower() == settings.superadmin_email
-    )
+    from app.deps import is_superadmin
+
+    is_super = is_superadmin(user)
     return MeOut(
         user=UserOut(
             id=user.id, email=user.email, name=user.name,
@@ -146,9 +169,9 @@ async def build_me(session: AsyncSession, user: User, active_org_id: uuid.UUID) 
     )
 
 
-def set_session_cookies(response: Response, user_id: uuid.UUID, org_id: uuid.UUID) -> None:
+def set_session_cookies(response: Response, user: User, org_id: uuid.UUID) -> None:
     s = get_settings()
-    token = create_session_token(user_id)
+    token = create_session_token(user.id, user.session_epoch or 0)
     max_age = s.session_ttl_days * 24 * 3600
     response.set_cookie(
         s.session_cookie, token, max_age=max_age, httponly=True,

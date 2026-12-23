@@ -45,7 +45,7 @@ from app.models import (
     Survey,
     SurveyResponse,
 )
-from app.net_guard import UnsafeUrlError, assert_public_url
+from app.net_guard import UnsafeUrlError, assert_public_url, safe_client
 from app.security import create_purpose_token, read_purpose_token
 # Se importa el contador de `summarizing` en vez de reescribirlo: contar
 # preguntas acá con otro criterio garantiza que el número del selector y el de
@@ -637,8 +637,9 @@ async def _resource_link_redirect(claims, platform, user, session):
 async def _deep_linking_redirect(claims, platform, session):
     """Guardamos el contexto del pedido en un token y mandamos al selector."""
     settings_claim = claims.get(CLAIM["DEEP_LINKING_SETTINGS"]) or {}
-    if not settings_claim.get("deep_link_return_url"):
-        raise HTTPException(status_code=400, detail="El pedido de deep linking no trae URL de retorno.")
+    # El navegador del docente va a mandar un formulario ahí: sólo http(s).
+    if not str(settings_claim.get("deep_link_return_url") or "").lower().startswith(("https://", "http://")):
+        raise HTTPException(status_code=400, detail="El pedido de deep linking no trae una URL de retorno válida.")
 
     token = create_purpose_token(
         DL_PURPOSE,
@@ -1040,7 +1041,7 @@ async def dynamic_registration(
         except UnsafeUrlError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-        async with httpx.AsyncClient(timeout=15) as client:
+        async with safe_client(timeout=15) as client:
             try:
                 conf_resp = await client.get(openid_configuration)
             except httpx.HTTPError as exc:
@@ -1147,7 +1148,7 @@ async def dynamic_registration(
         headers = {"Content-Type": "application/json"}
         if registration_token:
             headers["Authorization"] = f"Bearer {registration_token}"
-        async with httpx.AsyncClient(timeout=15) as client:
+        async with safe_client(timeout=15) as client:
             try:
                 resp = await client.post(registration_endpoint, headers=headers, json=tool)
             except httpx.HTTPError as exc:

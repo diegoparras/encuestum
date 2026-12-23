@@ -14,11 +14,10 @@ import uuid
 from datetime import datetime, timezone
 from urllib.parse import urlsplit, urlunsplit
 
-import httpx
 
 from app.lti.keys import ToolKey, sign
 from app.models import LtiPlatform, LtiResourceLink
-from app.net_guard import UnsafeUrlError, assert_public_url
+from app.net_guard import UnsafeUrlError, assert_public_url, safe_client
 
 LOGGER = logging.getLogger(__name__)
 
@@ -67,7 +66,7 @@ async def get_access_token(platform: LtiPlatform, key: ToolKey, scopes: list[str
         },
         key,
     )
-    async with httpx.AsyncClient(timeout=15) as client:
+    async with safe_client(timeout=15) as client:
         resp = await client.post(
             platform.auth_token_url,
             data={
@@ -110,7 +109,7 @@ async def ensure_lineitem(
     # riesgo residual que queda (muy improbable, y recuperable a mano si
     # ocurre). Es una decisión, no un descuido.
     ro_token = await get_access_token(platform, key, [SCOPE_LINEITEM_RO])
-    async with httpx.AsyncClient(timeout=15) as client:
+    async with safe_client(timeout=15) as client:
         existentes = await client.get(
             link.lineitems_url,
             params={"resource_link_id": link.resource_link_id},
@@ -125,7 +124,7 @@ async def ensure_lineitem(
         return items[0]["id"]
 
     token = await get_access_token(platform, key, [SCOPE_LINEITEM])
-    async with httpx.AsyncClient(timeout=15) as client:
+    async with safe_client(timeout=15) as client:
         resp = await client.post(
             link.lineitems_url,
             headers={
@@ -150,7 +149,7 @@ async def get_lineitem_max(platform: LtiPlatform, lineitem_url: str, key: ToolKe
     el docente puede haber cambiado la nota máxima en Moodle después de crearlo.
     Por eso se lee en vez de asumirse."""
     token = await get_access_token(platform, key, [SCOPE_LINEITEM_RO])
-    async with httpx.AsyncClient(timeout=15) as client:
+    async with safe_client(timeout=15) as client:
         resp = await client.get(
             lineitem_url,
             headers={
@@ -211,7 +210,7 @@ async def post_score(
     if comment:
         body["comment"] = comment
 
-    async with httpx.AsyncClient(timeout=15) as client:
+    async with safe_client(timeout=15) as client:
         resp = await client.post(
             _scores_url(lineitem),
             headers={

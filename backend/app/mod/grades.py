@@ -54,7 +54,7 @@ import uuid
 
 import httpx
 
-from app.net_guard import assert_public_url
+from app.net_guard import assert_public_url, safe_client
 
 # La función del servicio web que expone el plugin (Tarea 6, del lado PHP).
 WS_FUNCTION = "mod_encuestum_submit_grade"
@@ -121,7 +121,7 @@ async def publicar_nota(
     # con la credencial adentro -- a un destino que `assert_public_url` nunca
     # miró. Poner `follow_redirects=True` acá para "arreglar" un 302 convierte
     # esto en una fuga de credencial.
-    async with httpx.AsyncClient(timeout=_TIMEOUT_S) as client:
+    async with safe_client(timeout=_TIMEOUT_S) as client:
         resp = await client.post(
             url,
             data={

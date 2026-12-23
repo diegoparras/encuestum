@@ -49,7 +49,8 @@ async def list_templates(ctx: OrgContext = Depends(current_context), session: As
 async def save_as_template(payload: FromSurvey, ctx: OrgContext = Depends(current_context),
                            session: AsyncSession = Depends(get_session)):
     s = await session.get(Survey, payload.survey_id)
-    if s is None or s.org_id != ctx.org.id or s.deleted_at is not None:
+    if (s is None or s.org_id != ctx.org.id or s.deleted_at is not None
+            or not scopes.can_see(s, await scopes.allowed_folders(session, ctx))):
         raise HTTPException(status_code=404, detail="Encuesta no encontrada")
     t = SurveyTemplate(
         org_id=ctx.org.id, title=(payload.title or s.title or "Plantilla").strip()[:200],

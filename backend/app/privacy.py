@@ -81,11 +81,43 @@ def identifying_questions(schema: dict) -> set[str]:
         for el in p.get("elements", []) or []:
             if not isinstance(el, dict) or not el.get("name"):
                 continue
-            if el.get("type") in ("signaturepad", "file") or el.get("inputType") in ("email", "tel"):
+            if el.get("type") in ("signaturepad", "file", "videoresponse") or el.get("inputType") in ("email", "tel"):
                 out.add(el["name"])
     nombre, mail = identity_fields(schema or {})
     out.update(x for x in (nombre, mail) if x)
     return out
+
+
+def response_files(survey_id, answers: Optional[dict]) -> list[str]:
+    """Las claves de los archivos (videos, adjuntos) que nombra una respuesta.
+    Sólo de su encuesta: lo que trae la respuesta lo escribió quien respondió."""
+    import json
+    import re
+
+    patron = rf"responses/{survey_id}/[0-9a-f]{{32}}\.\w{{2,5}}"
+    return sorted(set(re.findall(patron, json.dumps(answers or {}, default=str))))
+
+
+def forget_files(session: AsyncSession, survey_id, keys: list[str], *, org_id=None) -> None:
+    """Encola el borrado de esos archivos: sale sólo si la transacción que borra
+    la respuesta se confirma, y se reintenta si el almacenamiento no contesta.
+    Sin `survey_id` en la tarea, que se iría en cascada con la encuesta."""
+    from app import jobs
+
+    for i in range(0, len(keys), 200):
+        jobs.enqueue(session, "files.delete", {"keys": keys[i:i + 200]}, org_id=org_id)
+
+
+async def delete_files_job(payload: dict, ctx) -> dict:
+    """Handler `files.delete`."""
+    from fastapi.concurrency import run_in_threadpool
+
+    from app.storage import get_storage
+
+    keys = [k for k in payload.get("keys") or [] if str(k).startswith("responses/")]
+    for k in keys:
+        await run_in_threadpool(get_storage().delete, k, strict=True)
+    return {"deleted": len(keys)}
 
 
 def anonymize_response(session: AsyncSession, r: SurveyResponse, schema: dict, *, reason: str, actor=None, org_id=None) -> bool:
@@ -97,6 +129,8 @@ def anonymize_response(session: AsyncSession, r: SurveyResponse, schema: dict, *
         return False
     previo = r.integrity_hash
     quitar = identifying_questions(schema)
+    forget_files(session, r.survey_id,
+                 response_files(r.survey_id, {k: v for k, v in (r.answers or {}).items() if k in quitar}), org_id=org_id)
     r.answers = {k: v for k, v in (r.answers or {}).items() if k not in quitar}
     r.respondent_email = None
     r.respondent_code = None
@@ -118,21 +152,26 @@ def anonymize_response(session: AsyncSession, r: SurveyResponse, schema: dict, *
 
 
 def delete_response(session: AsyncSession, r: SurveyResponse, *, reason: str, actor=None, org_id=None, respondent: Optional[str] = None) -> None:
-    """Borra con rastro (igual que el borrado manual del panel)."""
+    """Borra con rastro, pero de la persona queda sólo la huella de su email: se
+    borra por un pedido suyo o porque venció el plazo, y guardarlo en claro en
+    el registro sería no haberlo borrado."""
     from app.audit import _actor, record_event
 
+    quien = respondent or r.respondent_email
+    quien = f"huella {_email_hash(quien.strip().lower())}" if quien else None
+    forget_files(session, r.survey_id, response_files(r.survey_id, r.answers), org_id=org_id)
     actor_id, actor_email = _actor(actor)
     record_event(
         session, action="response.deleted", org_id=org_id, actor=actor,
         survey_id=r.survey_id, response_id=r.id,
-        detail={"reason": reason, "respondent": respondent or r.respondent_email,
+        detail={"reason": reason, "respondent": quien,
                 "submitted_at": r.submitted_at.isoformat() if r.submitted_at else None,
                 "integrity_hash": r.integrity_hash},
     )
     session.add(ResponseDeletion(
         survey_id=r.survey_id, response_id=r.id, deleted_by=actor_id,
         deleted_by_email=actor_email or f"sistema ({reason})",
-        respondent=respondent or r.respondent_email, submitted_at=r.submitted_at,
+        respondent=quien, submitted_at=r.submitted_at,
     ))
 
 
