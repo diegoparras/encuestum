@@ -83,6 +83,37 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  image:
+    name: Imagen (arranca con Postgres)
+    runs-on: ubuntu-latest
+    # Los tests corren el código suelto; esto prueba lo que de verdad se
+    # despliega. La imagen de noviembre pasó todos los tests y no arrancaba.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: encuestum
+          POSTGRES_PASSWORD: encuestum
+          POSTGRES_DB: encuestum
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U encuestum" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t encuestum:ci .
+      - name: Arrancar y esperar a que esté lista
+        run: |
+          docker run -d --name enc --network host \
+            -e DATABASE_URL=postgresql://encuestum:encuestum@127.0.0.1:5432/encuestum \
+            encuestum:ci
+          for i in $(seq 60); do
+            curl -fsS -m 3 http://127.0.0.1/api/ready && curl -fsS -m 3 -o /dev/null http://127.0.0.1/login && exit 0
+            sleep 2
+          done
+          docker logs enc
+          exit 1
+
   audit:
     name: Dependency audit (informativo)
     runs-on: ubuntu-latest

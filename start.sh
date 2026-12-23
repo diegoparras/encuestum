@@ -13,7 +13,9 @@ mkdir -p "$DATA_DIR"
 APP_USER="encuestum"
 if id "$APP_USER" >/dev/null 2>&1; then
   find "$DATA_DIR" ! -user "$APP_USER" -exec chown "$APP_USER:$APP_USER" {} + 2>/dev/null || true
-  como_app() { exec setpriv --reuid="$APP_USER" --regid="$APP_USER" --init-groups --no-new-privs -- "$@"; }
+  # HOME propio: si hereda el de root, asyncpg busca su certificado en
+  # /root/.postgresql, no tiene permiso y la app se cae antes de conectar.
+  como_app() { export HOME=/app; exec setpriv --reuid="$APP_USER" --regid="$APP_USER" --init-groups --no-new-privs -- "$@"; }
 else
   como_app() { exec "$@"; }
 fi
