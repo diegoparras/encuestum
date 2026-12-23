@@ -45,6 +45,7 @@ import {
   newChoice,
   readableForeground,
   schemaToBuilder,
+  seguirRenombradas,
   themeToAccent,
   themeToDesign,
 } from "../../../builder/model";
@@ -226,12 +227,15 @@ export default function SurveyEditorPage() {
   const patchQuestion = useCallback(
     (patch: Partial<BuilderQuestion>) => {
       if (!selectedId) return;
-      mutate((prev) => ({
-        ...prev,
-        questions: prev.questions.map((q) =>
-          q.id === selectedId ? { ...q, ...patch } : q
-        ),
-      }));
+      mutate((prev) => {
+        const actual = prev.questions.find((q) => q.id === selectedId);
+        const base =
+          actual && patch.choices ? seguirRenombradas(prev.questions, actual, patch.choices) : prev.questions;
+        return {
+          ...prev,
+          questions: base.map((q) => (q.id === selectedId ? { ...q, ...patch } : q)),
+        };
+      });
     },
     [selectedId, mutate]
   );
@@ -247,7 +251,7 @@ export default function SurveyEditorPage() {
           ...src,
           id: createQuestion(src.type, prev.questions.length).id,
           name: `${src.name}_copia`,
-          choices: src.choices?.map((c) => newChoice(c.text)),
+          choices: src.choices?.map((c) => ({ ...c, id: newChoice("").id })),
         };
         const next = [...prev.questions];
         next.splice(idx + 1, 0, copy);

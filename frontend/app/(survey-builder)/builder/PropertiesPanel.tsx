@@ -668,7 +668,7 @@ export function PropertiesPanel({
           icon={GitBranch}
           title={t("builder.group.logic")}
           summary={resumen(
-            t(q.visibilityRule ? "builder.sum.conditional" : "builder.sum.alwaysVisible"),
+            t(q.visibilityRule || q.visibleIf ? "builder.sum.conditional" : "builder.sum.alwaysVisible"),
             !!q.branching?.length && t("builder.sum.jumps", { n: q.branching.length })
           )}
         >
@@ -778,7 +778,8 @@ function VisibilitySection({
   // Other questions that can be referenced (exclude the current one).
   const others = questions.filter((x) => x.id !== question.id);
   const rule = question.visibilityRule;
-  const enabled = !!rule;
+  const avanzada = !rule ? question.visibleIf : undefined;
+  const enabled = !!rule || !!avanzada;
 
   function toggle(on: boolean) {
     if (on) {
@@ -788,13 +789,13 @@ function VisibilitySection({
         visibilityRule: { questionName: first.name, operator: "=", value: "" },
       });
     } else {
-      onQuestionChange({ visibilityRule: undefined });
+      onQuestionChange({ visibilityRule: undefined, visibleIf: undefined });
     }
   }
 
   function patchRule(patch: Partial<VisibilityRule>) {
     if (!rule) return;
-    onQuestionChange({ visibilityRule: { ...rule, ...patch } });
+    onQuestionChange({ visibilityRule: { ...rule, ...patch, expr: undefined } });
   }
 
   const referenced = rule
@@ -820,7 +821,18 @@ function VisibilitySection({
         </p>
       )}
 
-      {enabled && rule && (
+      {avanzada && (
+        <div className="mt-2 pb-1.5">
+          <code className="block break-words rounded-md bg-neutral-100 px-2.5 py-2 text-[11px] text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">
+            {avanzada}
+          </code>
+          <p className="mt-1.5 text-[11px] text-neutral-500 dark:text-neutral-400">
+            {t("builder.props.advancedCondition")}
+          </p>
+        </div>
+      )}
+
+      {rule && (
         <div className="mt-2 space-y-3">
           <Field label={t("builder.props.question")}>
             <select

@@ -29,6 +29,11 @@ export interface Choice {
   id: string;
   text: string;
   imageUrl?: string; // imagepicker: image shown for this option
+  // Valor que se guarda como respuesta, sólo si es distinto del texto (encuestas
+  // hechas por JSON/API). El editor trabaja con textos; se traduce al guardar.
+  value?: string | number | boolean;
+  // Lo que la opción traía y el editor no conoce (visibleIf, puntaje…).
+  extra?: Record<string, any>;
 }
 
 export interface RubricItem {
@@ -119,6 +124,12 @@ export interface BuilderQuestion {
 
   // Conditional logic: show this question only when the rule holds.
   visibilityRule?: VisibilityRule;
+  // Condición que la regla simple no puede representar (varias preguntas, `and`,
+  // `>=`…). Se guarda tal cual y se muestra en el panel.
+  visibleIf?: string;
+  // Propiedades de SurveyJS que el editor no maneja (validaciones, requiredIf,
+  // "Otro"…): se devuelven intactas al guardar.
+  extra?: Record<string, any>;
 
   // Branching: when the answer matches, jump ahead (or finish the survey).
   branching?: BranchRule[];
@@ -159,6 +170,9 @@ export interface VisibilityRule {
   questionName: string; // the question this depends on (SurveyJS name)
   operator: LogicOperator;
   value: string; // ignored for empty/notempty
+  // La expresión tal como vino, si se escribió fuera del editor. Vale mientras
+  // nadie toque la regla: evita reescribir `{edad} = 18` como texto.
+  expr?: string;
 }
 
 export type Strictness = "indulgente" | "equilibrado" | "estricto";
@@ -613,6 +627,9 @@ export interface BuilderState {
   // file upload). Carried verbatim and re-appended on save so opening a survey
   // in the visual editor never silently drops advanced JSON.
   passthrough: Record<string, any>[];
+  // Propiedades de la encuesta que el editor no maneja (variables calculadas,
+  // saltos escritos a mano, final propio…): se devuelven intactas al guardar.
+  schemaExtra?: Record<string, any>;
 }
 
 export interface QuestionTypeMeta {
@@ -988,7 +1005,128 @@ function ratePresentationOf(el: Record<string, any>): RatePresentation {
   return "numbers";
 }
 
-function questionToElement(q: BuilderQuestion): Record<string, any> {
+// ---- Opciones: el editor usa el texto; lo guardado, el valor ----------------
+
+const textoAValor = (choices: Choice[] | undefined, texto: string) => {
+  const c = (choices ?? []).find((x) => x.text === texto);
+  return c?.value ?? texto;
+};
+
+const valorATexto = (choices: Choice[] | undefined, valor: unknown): string => {
+  const c = (choices ?? []).find((x) => x.value !== undefined && String(x.value) === String(valor));
+  return c ? c.text : String(valor);
+};
+
+const conValores = (choices: Choice[] | undefined) =>
+  (choices ?? []).some((c) => c.value !== undefined);
+
+/** Una opción de SurveyJS: el texto solo, o el objeto si trae algo más. */
+function choiceToItem(c: Choice): string | Record<string, any> {
+  if (c.value === undefined && !c.extra) return c.text;
+  return { value: c.value ?? c.text, text: c.text, ...c.extra };
+}
+
+function itemToChoice(item: any): Choice {
+  if (!item || typeof item !== "object") return newChoice(String(item ?? ""));
+  const { value, text, ...extra } = item;
+  const c = newChoice(String(text ?? value ?? ""));
+  if (value !== undefined && value !== c.text) c.value = value;
+  if (Object.keys(extra).length) c.extra = extra;
+  return c;
+}
+
+/** La expresión de una regla, con el valor guardado de la opción elegida. */
+function reglaAExpr(rule: VisibilityRule, questions: BuilderQuestion[]): string {
+  if (rule.expr) return rule.expr;
+  const ref = questions.find((x) => x.name === rule.questionName);
+  return ruleToExpr({ ...rule, value: String(textoAValor(ref?.choices, rule.value)) });
+}
+
+const EXPR_SIMPLE =
+  /^\s*\{([^{}]+)\}\s*(?:(empty|notempty)|(<>|!=|==?|>|<|contains)\s*('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?|true|false))\s*$/i;
+
+/** Lee una condición de una sola comparación. Null si es más compleja. */
+function exprARegla(expr: string, questions: BuilderQuestion[]): VisibilityRule | null {
+  const m = EXPR_SIMPLE.exec(expr);
+  if (!m) return null;
+  const ref = questions.find((x) => x.name === m[1].trim());
+  if (!ref || ref.type === "section") return null;
+  const op = (m[2] ?? m[3]).toLowerCase();
+  const literal = m[4] ?? "";
+  const valor = /^['"]/.test(literal) ? literal.slice(1, -1).replace(/\\(.)/g, "$1") : literal;
+  const rule: VisibilityRule = {
+    questionName: ref.name,
+    operator: (op === "!=" ? "<>" : op === "==" ? "=" : op) as LogicOperator,
+    value: m[2] ? "" : valorATexto(ref.choices, valor),
+  };
+  if (reglaAExpr(rule, questions) !== expr) rule.expr = expr;
+  return rule;
+}
+
+/** Al renombrar una opción, las condiciones que la usan la siguen: si no,
+ *  quedaban esperando un texto que ya nadie puede elegir. */
+export function seguirRenombradas(
+  questions: BuilderQuestion[],
+  q: BuilderQuestion,
+  nuevas: Choice[]
+): BuilderQuestion[] {
+  const cambio = new Map<string, string>();
+  for (const c of q.choices ?? []) {
+    const n = nuevas.find((x) => x.id === c.id);
+    const repetida = (q.choices ?? []).some((x) => x.id !== c.id && x.text === c.text);
+    if (n && n.text !== c.text && !repetida) cambio.set(c.text, n.text);
+  }
+  if (!cambio.size) return questions;
+  return questions.map((x) => {
+    const regla = x.visibilityRule;
+    const nuevoValor = regla?.questionName === q.name ? cambio.get(regla.value) : undefined;
+    const saltos =
+      x.id === q.id && x.branching?.some((b) => cambio.has(b.value))
+        ? x.branching.map((b) => ({ ...b, value: cambio.get(b.value) ?? b.value }))
+        : undefined;
+    if (nuevoValor === undefined && !saltos) return x;
+    return {
+      ...x,
+      ...(nuevoValor !== undefined ? { visibilityRule: { ...regla!, value: nuevoValor } } : {}),
+      ...(saltos ? { branching: saltos } : {}),
+    };
+  });
+}
+
+/** Lo que el editor escribe para cada tipo. El resto de las propiedades de un
+ *  elemento se conserva en `extra`. */
+const CLAVES_COMUNES = [
+  "type", "name", "title", "description", "isRequired", "placeholder", "visibleIf",
+  "encVisibility", "encBranching", "encGroup", "encBankId", "encBoxOpacity", "encAlign",
+];
+const CLAVES_POR_TIPO: Partial<Record<QuestionType, string[]>> = {
+  text: ["maxLength"],
+  comment: ["maxLength"],
+  email: ["inputType"],
+  radiogroup: ["choices"],
+  checkbox: ["choices"],
+  dropdown: ["choices"],
+  ranking: ["choices"],
+  imagepicker: ["choices", "multiSelect"],
+  rating: ["rateMin", "rateMax", "rateCount", "minRateDescription", "maxRateDescription",
+    "displayMode", "rateType", "rateColorMode", "scaleColorMode"],
+  boolean: ["labelTrue", "labelFalse"],
+  matrix: ["rows", "columns"],
+  date: ["inputType", "min", "max"],
+  number: ["inputType", "min", "max", "step"],
+  slider: ["min", "max", "step"],
+  phone: ["inputType", "encType"],
+  consent: ["renderAs", "titleLocation", "label", "encConsent"],
+  fileupload: ["_encFile", "allowMultiple", "acceptedTypes", "storeDataAsText"],
+};
+
+function extrasDe(el: Record<string, any>, type: QuestionType): Record<string, any> | undefined {
+  const propias = new Set([...CLAVES_COMUNES, ...(CLAVES_POR_TIPO[type] ?? [])]);
+  const extra = Object.fromEntries(Object.entries(el).filter(([k]) => !propias.has(k)));
+  return Object.keys(extra).length ? extra : undefined;
+}
+
+function questionToElement(q: BuilderQuestion, questions: BuilderQuestion[]): Record<string, any> {
   // email y date se serializan como un "text" de SurveyJS con inputType propio;
   // fileupload es el "file" nativo de SurveyJS.
   const surveyType =
@@ -1010,9 +1148,12 @@ function questionToElement(q: BuilderQuestion): Record<string, any> {
   // its renderer stores the uploaded video's public URL as the answer.
   // Registered in VideoResponseQuestion.tsx.
   if (q.visibilityRule && q.visibilityRule.questionName) {
-    el.visibleIf = ruleToExpr(q.visibilityRule);
+    el.visibleIf = reglaAExpr(q.visibilityRule, questions);
     // Kept so the visual builder can round-trip the structured rule.
-    el.encVisibility = q.visibilityRule;
+    const { questionName, operator, value } = q.visibilityRule;
+    el.encVisibility = { questionName, operator, value };
+  } else if (q.visibleIf) {
+    el.visibleIf = q.visibleIf;
   }
   if (q.description) el.description = q.description;
   if (q.isRequired) el.isRequired = true;
@@ -1041,14 +1182,14 @@ function questionToElement(q: BuilderQuestion): Record<string, any> {
   if (q.bankId) el.encBankId = q.bankId;
   if (q.type === "imagepicker") {
     el.choices = (q.choices ?? [])
-      .map((c) => ({ value: c.text, text: c.text, imageLink: c.imageUrl || undefined }))
+      .map((c) => ({ ...c.extra, value: c.value ?? c.text, text: c.text, imageLink: c.imageUrl || undefined }))
       .filter((c) => c.text.trim() !== "" || c.imageLink);
     el.multiSelect = !!q.multiSelect;
     el.showLabel = true;
     el.imageFit = "cover";
     el.contentMode = "image";
   } else if (typeHasChoices(q.type)) {
-    el.choices = (q.choices ?? []).map((c) => c.text).filter((t) => t.trim() !== "");
+    el.choices = (q.choices ?? []).filter((c) => c.text.trim() !== "").map(choiceToItem);
   }
   if (q.type === "rating") {
     el.rateMin = q.rateMin ?? 0;
@@ -1064,10 +1205,10 @@ function questionToElement(q: BuilderQuestion): Record<string, any> {
   if (q.type === "matrix") {
     // Grilla de opción única: filas evaluadas contra columnas (opciones).
     el.rows = (q.matrixRows ?? [])
-      .map((r) => ({ value: r.text, text: r.text }))
+      .map((r) => ({ value: r.value ?? r.text, text: r.text, ...r.extra }))
       .filter((r) => r.text.trim() !== "");
     el.columns = (q.matrixColumns ?? [])
-      .map((c) => ({ value: c.text, text: c.text }))
+      .map((c) => ({ value: c.value ?? c.text, text: c.text, ...c.extra }))
       .filter((c) => c.text.trim() !== "");
   }
   if (q.type === "number") {
@@ -1125,7 +1266,7 @@ function questionToElement(q: BuilderQuestion): Record<string, any> {
     }
     el.storeDataAsText = false;
   }
-  return el;
+  return { ...el, ...q.extra };
 }
 
 // A decorative image element rendered right above its question. Named
@@ -1173,12 +1314,34 @@ function videoCompanion(q: BuilderQuestion): Record<string, any> {
 
 // A question plus its own media (image/video), kept together so per-question
 // media renders ONLY with that question.
-function questionBlock(q: BuilderQuestion): Record<string, any>[] {
+function questionBlock(q: BuilderQuestion, questions: BuilderQuestion[]): Record<string, any>[] {
   const els: Record<string, any>[] = [];
   if (q.imageUrl) els.push(imageCompanion(q));
   if (q.videoUrl) els.push(videoCompanion(q));
-  els.push(questionToElement(q));
+  els.push(questionToElement(q, questions));
   return els;
+}
+
+/** Reglas de salto de cada pregunta → triggers de SurveyJS (skip/complete). */
+function triggersDeSaltos(questions: BuilderQuestion[]): Record<string, any>[] {
+  const triggers: Record<string, any>[] = [];
+  for (const q of questions) {
+    if (q.type === "section") continue;
+    for (const r of q.branching ?? []) {
+      if (!r?.target) continue;
+      if (!r.value && r.operator !== "empty" && r.operator !== "notempty") continue;
+      const expression = reglaAExpr(
+        { questionName: q.name, operator: r.operator, value: r.value },
+        questions
+      );
+      if (r.target === BRANCH_END) {
+        triggers.push({ type: "complete", expression });
+      } else {
+        triggers.push({ type: "skip", expression, gotoName: r.target });
+      }
+    }
+  }
+  return triggers;
 }
 
 export function builderToSchema(state: BuilderState): Record<string, any> {
@@ -1198,6 +1361,7 @@ export function builderToSchema(state: BuilderState): Record<string, any> {
   const hasSections = groups.some((g) => g.section);
 
   const sectionPageMeta = (s: BuilderQuestion) => ({
+    ...s.extra,
     title: s.title || undefined,
     description: s.description || undefined,
     // Claves propias para reconstruir los marcadores al reabrir en el builder.
@@ -1223,7 +1387,7 @@ export function builderToSchema(state: BuilderState): Record<string, any> {
       }
       for (const q of g.items) {
         pi += 1;
-        pages.push({ name: `p${pi}`, elements: questionBlock(q) });
+        pages.push({ name: `p${pi}`, elements: questionBlock(q, state.questions) });
       }
     }
     if ((state.passthrough ?? []).length) {
@@ -1237,7 +1401,7 @@ export function builderToSchema(state: BuilderState): Record<string, any> {
       .map((g, i) => ({
         name: `page${i + 1}`,
         ...(g.section ? sectionPageMeta(g.section) : {}),
-        elements: g.items.flatMap((q) => questionBlock(q)),
+        elements: g.items.flatMap((q) => questionBlock(q, state.questions)),
       }));
     if ((state.passthrough ?? []).length) {
       if (pages.length === 0) pages = [{ name: "page1", elements: [] }];
@@ -1246,30 +1410,15 @@ export function builderToSchema(state: BuilderState): Record<string, any> {
     if (pages.length === 0) pages = [{ name: "page1", elements: [] }];
   } else {
     const elements: Record<string, any>[] = [];
-    for (const q of state.questions) elements.push(...questionBlock(q));
+    for (const q of state.questions) elements.push(...questionBlock(q, state.questions));
     elements.push(...(state.passthrough ?? []));
     pages = [{ name: "page1", elements }];
   }
 
   // Bifurcación: reglas por pregunta → triggers de SurveyJS (skip/complete).
-  const triggers: Record<string, any>[] = [];
-  for (const q of state.questions) {
-    if (q.type === "section") continue;
-    for (const r of q.branching ?? []) {
-      if (!r?.target) continue;
-      if (!r.value && r.operator !== "empty" && r.operator !== "notempty") continue;
-      const expression = ruleToExpr({
-        questionName: q.name,
-        operator: r.operator,
-        value: r.value,
-      });
-      if (r.target === BRANCH_END) {
-        triggers.push({ type: "complete", expression });
-      } else {
-        triggers.push({ type: "skip", expression, gotoName: r.target });
-      }
-    }
-  }
+  // Los escritos fuera del editor van primero, como estaban.
+  const { triggers: triggersPropios, ...schemaExtra } = state.schemaExtra ?? {};
+  const triggers = [...(triggersPropios ?? []), ...triggersDeSaltos(state.questions)];
 
   const schema: Record<string, any> = {
     title: state.title || undefined,
@@ -1282,6 +1431,7 @@ export function builderToSchema(state: BuilderState): Record<string, any> {
     // Con secciones hay varias páginas aunque NO sea una-pregunta-por-pantalla;
     // guardamos el modo explícito para no inferirlo mal al reabrir.
     encOnePerPage: !!state.onePerPage,
+    ...schemaExtra,
     pages,
   };
   if (triggers.length) schema.triggers = triggers;
@@ -1309,7 +1459,9 @@ function elementToQuestion(el: Record<string, any>, index: number): BuilderQuest
   const isFileUpload = rawType === "file" && !isLegacyVideo;
   const isNumber = rawType === "text" && el?.inputType === "number";
   const isPhone = rawType === "text" && (el?.inputType === "tel" || el?.encType === "phone");
-  const isConsent = rawType === "boolean" && (el?.encConsent === true || el?.renderAs === "checkbox");
+  // Sólo con la marca propia: un sí/no de otra herramienta dibujado como casilla
+  // no es un consentimiento, y tratarlo así lo volvía obligatorio.
+  const isConsent = rawType === "boolean" && el?.encConsent === true;
   const type: QuestionType = (
     rawType === "videoresponse" || isLegacyVideo
       ? "videoresponse"
@@ -1370,28 +1522,32 @@ function elementToQuestion(el: Record<string, any>, index: number): BuilderQuest
     bankId: typeof el.encBankId === "string" && el.encBankId ? el.encBankId : undefined,
   };
 
-  if (el.encVisibility && typeof el.encVisibility === "object" && el.encVisibility.questionName) {
-    q.visibilityRule = el.encVisibility as VisibilityRule;
-  }
+  if (!isLegacyVideo) q.extra = extrasDe(el, type);
   if (Array.isArray(el.encBranching) && el.encBranching.length) {
     q.branching = el.encBranching as BranchRule[];
   }
 
   if (type === "imagepicker" && Array.isArray(el.choices)) {
     q.choices = el.choices.map((c: any) => {
-      const ch = newChoice(typeof c === "object" ? c.text ?? c.value ?? "" : String(c));
-      if (c && typeof c === "object" && c.imageLink) ch.imageUrl = c.imageLink;
+      const { imageLink, ...resto } = c && typeof c === "object" ? c : { value: c };
+      const ch = itemToChoice(resto);
+      if (imageLink) ch.imageUrl = imageLink;
       return ch;
     });
     q.multiSelect = !!el.multiSelect;
   } else if (typeHasChoices(type) && Array.isArray(el.choices)) {
-    q.choices = el.choices.map((c: any) =>
-      newChoice(typeof c === "object" ? c.text ?? c.value ?? "" : String(c))
-    );
+    q.choices = el.choices.map(itemToChoice);
   }
   if (type === "rating") {
-    q.rateMin = typeof el.rateMin === "number" ? el.rateMin : 0;
-    q.rateMax = typeof el.rateMax === "number" ? el.rateMax : 10;
+    // Sin límites escritos valen los de SurveyJS (1 a 5), que es lo que ve quien
+    // responde.
+    q.rateMin = typeof el.rateMin === "number" ? el.rateMin : 1;
+    q.rateMax =
+      typeof el.rateMax === "number"
+        ? el.rateMax
+        : typeof el.rateCount === "number"
+          ? q.rateMin + el.rateCount - 1
+          : Math.max(5, q.rateMin + 1);
     q.minRateDescription = el.minRateDescription || undefined;
     q.maxRateDescription = el.maxRateDescription || undefined;
     q.ratePresentation = ratePresentationOf(el);
@@ -1401,16 +1557,8 @@ function elementToQuestion(el: Record<string, any>, index: number): BuilderQuest
     q.labelFalse = el.labelFalse || "No";
   }
   if (type === "matrix") {
-    q.matrixRows = Array.isArray(el.rows)
-      ? el.rows.map((r: any) =>
-          newChoice(typeof r === "object" ? r.text ?? r.value ?? "" : String(r))
-        )
-      : [];
-    q.matrixColumns = Array.isArray(el.columns)
-      ? el.columns.map((c: any) =>
-          newChoice(typeof c === "object" ? c.text ?? c.value ?? "" : String(c))
-        )
-      : [];
+    q.matrixRows = Array.isArray(el.rows) ? el.rows.map(itemToChoice) : [];
+    q.matrixColumns = Array.isArray(el.columns) ? el.columns.map(itemToChoice) : [];
   }
   if (type === "date") {
     q.dateMin = typeof el.min === "string" ? el.min : undefined;
@@ -1461,34 +1609,70 @@ export function schemaToBuilder(
   const isSectionIntro = (el: any) =>
     el?.type === "html" && named(el).endsWith("__intro");
 
+  const contenido = (page: any): any[] =>
+    (Array.isArray(page?.elements) ? page.elements : []).filter(
+      (el: any) => el && !isImageCompanion(el) && !isVideoCompanion(el) && !isSectionIntro(el)
+    );
+  // Varias páginas armadas fuera del editor, con más de una pregunta o con
+  // título propio: son secciones, no «una pregunta por pantalla».
+  const paginasAjenas =
+    typeof s.encOnePerPage !== "boolean" &&
+    pages.length > 1 &&
+    pages.some((p: any) => contenido(p).length > 1 || p?.title || p?.description);
+
   const questions: BuilderQuestion[] = [];
   const passthrough: Record<string, any>[] = [];
+  const condiciones = new Map<string, { visibleIf?: string; regla?: VisibilityRule }>();
   let sectionSeq = 0;
   let elIndex = 0;
   for (const page of pages) {
+    const esSeccion = typeof page?.encSectionTitle === "string" || paginasAjenas;
     // Página marcada como sección → reinsertamos el marcador en la lista plana.
-    if (typeof page?.encSectionTitle === "string") {
+    if (esSeccion) {
       sectionSeq += 1;
+      const { name: _n, title: _t, description: _d, elements: _e, encSectionTitle: _st, encSectionDesc: _sd, ...extra } =
+        page;
       questions.push({
         id: uid("q"),
         type: "section",
         name: `section_${sectionSeq}`,
-        title: page.encSectionTitle || page.title || "Sección",
+        title: page.encSectionTitle || page.title || "",
         description: page.encSectionDesc || page.description || undefined,
         isRequired: false,
+        extra: Object.keys(extra).length ? extra : undefined,
       });
     }
     for (const el of Array.isArray(page?.elements) ? page.elements : []) {
       elIndex += 1;
       if (isImageCompanion(el) || isVideoCompanion(el) || isSectionIntro(el)) continue;
+      // Una página suelta con condición propia: la heredan sus preguntas.
+      const dePagina = !esSeccion && typeof page?.visibleIf === "string" ? page.visibleIf : "";
+      const visibleIf =
+        dePagina && el?.visibleIf ? `(${dePagina}) and (${el.visibleIf})` : el?.visibleIf || dePagina || undefined;
       const q = elementToQuestion(el, elIndex);
       if (q) {
+        condiciones.set(q.id, { visibleIf, regla: el.encVisibility });
         if (imageByBase[q.name]) q.imageUrl = imageByBase[q.name];
         if (videoByBase[q.name]) q.videoUrl = videoByBase[q.name];
         questions.push(q);
       } else if (el && typeof el === "object") {
-        passthrough.push(el);
+        passthrough.push(visibleIf ? { ...el, visibleIf } : el);
       }
+    }
+  }
+
+  // Las condiciones se leen con todas las preguntas ya cargadas: hace falta
+  // saber a cuál apuntan y qué opciones tiene.
+  for (const q of questions) {
+    const { visibleIf, regla } = condiciones.get(q.id) ?? {};
+    if (!visibleIf) continue;
+    const { expr: _x, ...propia } = regla ?? ({} as VisibilityRule);
+    if (propia.questionName && reglaAExpr(propia, questions) === visibleIf) {
+      q.visibilityRule = propia;
+    } else {
+      const leida = exprARegla(visibleIf, questions);
+      if (leida) q.visibilityRule = leida;
+      else q.visibleIf = visibleIf;
     }
   }
 
@@ -1499,11 +1683,26 @@ export function schemaToBuilder(
   const onePerPage =
     typeof s.encOnePerPage === "boolean"
       ? s.encOnePerPage
-      : pages.length > 1 ||
+      : paginasAjenas
+        ? false
+        : pages.length > 1 ||
         s.showProgressBar === "top" ||
         s.questionsOnPageMode === "questionPerPage";
   const showProgress =
     s.showProgressBar === undefined ? true : s.showProgressBar !== "off";
+
+  const {
+    title: _t, description: _d, pages: _p, encOnePerPage: _o, showProgressBar: _pb,
+    logo: _l, logoPosition: _lp, logoFit: _lf, logoHeight: _lh, triggers: _tr,
+    ...schemaExtra
+  } = s;
+  const generados = new Set(
+    triggersDeSaltos(questions).map((x) => `${x.type}|${x.expression}|${x.gotoName ?? ""}`)
+  );
+  const ajenos = (Array.isArray(s.triggers) ? s.triggers : []).filter(
+    (x: any) => !generados.has(`${x?.type}|${x?.expression}|${x?.gotoName ?? ""}`)
+  );
+  if (ajenos.length) schemaExtra.triggers = ajenos;
 
   return {
     title: s.title || fallbackTitle || "",
@@ -1522,6 +1721,7 @@ export function schemaToBuilder(
     evaluation: hydrateEvaluationSettings(evaluation),
     design: { ...DEFAULT_DESIGN },
     passthrough,
+    schemaExtra,
   };
 }
 
@@ -1561,6 +1761,46 @@ function hydrateEvaluationSettings(
 }
 
 // Copy saved per-question grading config back onto the builder questions.
+/** La clave de corrección se guarda por VALOR y el editor la muestra por texto. */
+function correccionConTextos(q: BuilderQuestion, c: any): any {
+  return c && traducirCorreccion(q, c, valorATexto);
+}
+
+function traducirCorreccion(
+  q: BuilderQuestion,
+  c: Record<string, any>,
+  pasar: (choices: Choice[] | undefined, x: string) => unknown
+): Record<string, any> {
+  const matriz = conValores(q.matrixRows) || conValores(q.matrixColumns);
+  if (!conValores(q.choices) && !matriz) return c;
+  const una = (x: unknown) => pasar(q.choices, String(x));
+  const correct = c.correct;
+  return {
+    ...c,
+    ...(Array.isArray(correct)
+      ? { correct: correct.map(una) }
+      : q.type === "matrix" && correct && typeof correct === "object"
+        ? {
+            correct: Object.fromEntries(
+              Object.entries(correct).map(([f, x]) => [
+                String(pasar(q.matrixRows, f)),
+                pasar(q.matrixColumns, String(x)),
+              ])
+            ),
+          }
+        : typeof correct === "string"
+          ? { correct: una(correct) }
+          : {}),
+    ...(c.explanations && typeof c.explanations === "object"
+      ? {
+          explanations: Object.fromEntries(
+            Object.entries(c.explanations).map(([k, x]) => [String(una(k)), x])
+          ),
+        }
+      : {}),
+  };
+}
+
 function hydrateGrading(
   questions: BuilderQuestion[],
   evaluation?: Record<string, any> | null
@@ -1568,7 +1808,7 @@ function hydrateGrading(
   const cfgs = evaluation?.questions;
   if (!cfgs || typeof cfgs !== "object") return;
   for (const q of questions) {
-    const c = cfgs[q.name];
+    const c = correccionConTextos(q, cfgs[q.name]);
     if (!c) continue;
     q.gradable = !!c.gradable;
     q.points = c.points ?? 1;
@@ -1678,7 +1918,7 @@ export function builderToEvaluation(
     if (Object.keys(expl).length) cfg.explanations = expl;
     if ((q.explanation ?? "").trim()) cfg.explanation = q.explanation!.trim();
     if (q.revealCorrect !== undefined) cfg.revealCorrect = q.revealCorrect;
-    questions[q.name] = cfg;
+    questions[q.name] = traducirCorreccion(q, cfg, textoAValor);
   }
   return { ...state.evaluation, questions };
 }
