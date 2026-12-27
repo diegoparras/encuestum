@@ -1127,8 +1127,19 @@ const CLAVES_POR_TIPO: Partial<Record<QuestionType, string[]>> = {
   fileupload: ["_encFile", "allowMultiple", "acceptedTypes", "storeDataAsText"],
 };
 
-function extrasDe(el: Record<string, any>, type: QuestionType): Record<string, any> | undefined {
-  const propias = new Set([...CLAVES_COMUNES, ...(CLAVES_POR_TIPO[type] ?? [])]);
+/** Lo que sólo tiene sentido en el "file" con que se guardaban los videos viejos:
+ *  al abrirse pasan a "videoresponse", que no lo usa. */
+const CLAVES_VIDEO_VIEJO = [
+  "_encVideo", "sourceType", "acceptedTypes", "storeDataAsText", "allowMultiple", "maxSize",
+  "needConfirmRemoveFile",
+];
+
+function extrasDe(
+  el: Record<string, any>,
+  type: QuestionType,
+  ajenas: string[] = []
+): Record<string, any> | undefined {
+  const propias = new Set([...CLAVES_COMUNES, ...(CLAVES_POR_TIPO[type] ?? []), ...ajenas]);
   const extra = Object.fromEntries(Object.entries(el).filter(([k]) => !propias.has(k)));
   return Object.keys(extra).length ? extra : undefined;
 }
@@ -1529,7 +1540,7 @@ function elementToQuestion(el: Record<string, any>, index: number): BuilderQuest
     bankId: typeof el.encBankId === "string" && el.encBankId ? el.encBankId : undefined,
   };
 
-  if (!isLegacyVideo) q.extra = extrasDe(el, type);
+  q.extra = extrasDe(el, type, isLegacyVideo ? CLAVES_VIDEO_VIEJO : []);
   if (Array.isArray(el.encBranching) && el.encBranching.length) {
     q.branching = el.encBranching as BranchRule[];
   }
@@ -1586,6 +1597,19 @@ function elementToQuestion(el: Record<string, any>, index: number): BuilderQuest
   return q;
 }
 
+/** Las condiciones de una página suelta pasan a su contenido, porque al guardar
+ *  las páginas se arman de nuevo. Se ve o se edita si lo permiten las dos; es
+ *  obligatoria si lo pide cualquiera. */
+function heredarDePagina(page: Record<string, any>, el: Record<string, any>): Record<string, any> {
+  const out = { ...el };
+  for (const [clave, op] of [["visibleIf", "and"], ["enableIf", "and"], ["requiredIf", "or"]]) {
+    const dePagina = page[clave];
+    if (typeof dePagina !== "string" || !dePagina) continue;
+    out[clave] = el[clave] ? `(${dePagina}) ${op} (${el[clave]})` : dePagina;
+  }
+  return out;
+}
+
 export function schemaToBuilder(
   schema: Record<string, any> | null | undefined,
   fallbackTitle: string,
@@ -1622,10 +1646,15 @@ export function schemaToBuilder(
     );
   // Varias páginas armadas fuera del editor, con más de una pregunta o con
   // título propio: son secciones, no «una pregunta por pantalla».
+  // También las que piden contestar al menos una de varias (`requiredIf` en la
+  // página): repartido entre las preguntas, las volvería obligatorias a todas.
   const paginasAjenas =
-    typeof s.encOnePerPage !== "boolean" &&
-    pages.length > 1 &&
-    pages.some((p: any) => contenido(p).length > 1 || p?.title || p?.description);
+    (typeof s.encOnePerPage !== "boolean" &&
+      pages.length > 1 &&
+      pages.some((p: any) => contenido(p).length > 1 || p?.title || p?.description)) ||
+    pages.some(
+      (p: any) => p?.requiredIf && typeof p.encSectionTitle !== "string" && contenido(p).length > 1
+    );
 
   const questions: BuilderQuestion[] = [];
   const passthrough: Record<string, any>[] = [];
@@ -1649,21 +1678,19 @@ export function schemaToBuilder(
         extra: Object.keys(extra).length ? extra : undefined,
       });
     }
-    for (const el of Array.isArray(page?.elements) ? page.elements : []) {
+    for (const original of Array.isArray(page?.elements) ? page.elements : []) {
       elIndex += 1;
-      if (isImageCompanion(el) || isVideoCompanion(el) || isSectionIntro(el)) continue;
-      // Una página suelta con condición propia: la heredan sus preguntas.
-      const dePagina = !esSeccion && typeof page?.visibleIf === "string" ? page.visibleIf : "";
-      const visibleIf =
-        dePagina && el?.visibleIf ? `(${dePagina}) and (${el.visibleIf})` : el?.visibleIf || dePagina || undefined;
+      if (isImageCompanion(original) || isVideoCompanion(original) || isSectionIntro(original)) continue;
+      const el =
+        !esSeccion && original && typeof original === "object" ? heredarDePagina(page, original) : original;
       const q = elementToQuestion(el, elIndex);
       if (q) {
-        condiciones.set(q.id, { visibleIf, regla: el.encVisibility });
+        condiciones.set(q.id, { visibleIf: el.visibleIf || undefined, regla: el.encVisibility });
         if (imageByBase[q.name]) q.imageUrl = imageByBase[q.name];
         if (videoByBase[q.name]) q.videoUrl = videoByBase[q.name];
         questions.push(q);
       } else if (el && typeof el === "object") {
-        passthrough.push(visibleIf ? { ...el, visibleIf } : el);
+        passthrough.push(el);
       }
     }
   }
@@ -1687,12 +1714,11 @@ export function schemaToBuilder(
 
   // Modo explícito si el schema lo trae (los guardados nuevos); si no, la
   // heurística vieja (varias páginas ≈ una-por-pantalla).
-  const onePerPage =
-    typeof s.encOnePerPage === "boolean"
+  const onePerPage = paginasAjenas
+    ? false
+    : typeof s.encOnePerPage === "boolean"
       ? s.encOnePerPage
-      : paginasAjenas
-        ? false
-        : pages.length > 1 ||
+      : pages.length > 1 ||
         s.showProgressBar === "top" ||
         s.questionsOnPageMode === "questionPerPage";
   const showProgress =
